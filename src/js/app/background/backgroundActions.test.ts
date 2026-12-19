@@ -4,6 +4,7 @@ const setupMocks = () => {
   globalThis.chrome = {
     runtime: {
       getURL: jest.fn((path) => `chrome-extension://id/${path}`),
+      openOptionsPage: jest.fn().mockResolvedValue(undefined),
     },
     sessions: {
       restore: jest.fn(),

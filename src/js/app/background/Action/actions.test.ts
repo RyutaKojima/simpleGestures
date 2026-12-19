@@ -27,6 +27,7 @@ const setupChromeMocks = (): void => {
   globalThis.chrome = {
     runtime: {
       getURL: jest.fn((path) => `chrome-extension://id/${path}`),
+      openOptionsPage: jest.fn().mockResolvedValue(undefined),
     },
     sessions: {
       getRecentlyClosed: jest.fn(
@@ -158,11 +159,7 @@ describe('Tab Navigation and Creation Actions', () => {
     );
 
     await actionOpenOptionPage();
-    expect(chrome.tabs.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        url: 'chrome-extension://id/options_page/options_page.html',
-      }),
-    );
+    expect(chrome.runtime.openOptionsPage).toHaveBeenCalled();
   });
 
   it('open_new_tab and open_new_tab_background', async () => {
