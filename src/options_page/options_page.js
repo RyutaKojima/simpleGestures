@@ -8,15 +8,51 @@ import LibOption from '../js/app/lib_option';
 const inputGesture = new InputGesture();
 const option = new LibOption();
 const canvasForOption = new TrailCanvas('gestureOptionCanvas', '10002');
+let canvasEventAbortController = null;
+
+/**
+ * DOM読み込み完了後にコールバックを実行する
+ *
+ * @param {() => void} callback
+ */
+const onReady = (callback) => {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', callback, { once: true });
+  } else {
+    callback();
+  }
+};
+
+/**
+ * 要素を表示する
+ *
+ * @param {HTMLElement | null} element
+ */
+const showElement = (element) => {
+  if (element) {
+    element.style.display = '';
+  }
+};
+
+/**
+ * 要素を非表示にする
+ *
+ * @param {HTMLElement | null} element
+ */
+const hideElement = (element) => {
+  if (element) {
+    element.style.display = 'none';
+  }
+};
 
 (async () => {
   await option.load();
   canvasForOption.setCanvasSize(500, 500);
 
   /**
-   * entry point (jQuery.ready)
+   * entry point (DOMContentLoaded)
    */
-  $(() => {
+  onReady(() => {
     initializeAndRegisterEventForTab();
 
     // 言語設定の変更
@@ -28,11 +64,15 @@ const canvasForOption = new TrailCanvas('gestureOptionCanvas', '10002');
     // オプションデータの表示
     // type: テキスト & color
     option.OPTION_ID_LIST.forEach((idName) => {
-      $('#' + idName).on('change', (event) => {
-        if (event.originalEvent && !event.originalEvent.isTrusted) {
+      const element = document.getElementById(idName);
+      if (!element) {
+        return;
+      }
+      element.addEventListener('change', (event) => {
+        if (!event.isTrusted) {
           return;
         }
-        option.setParam(idName, $(event.currentTarget).val());
+        option.setParam(idName, event.currentTarget.value);
         saveOptions();
       });
     });
@@ -40,11 +80,15 @@ const canvasForOption = new TrailCanvas('gestureOptionCanvas', '10002');
     // type: チェックボックス
     const checkIds = ['enabled', 'command_text_on', 'action_text_on', 'trail_on'];
     checkIds.forEach((idName) => {
-      $('#' + idName).on('change', (event) => {
-        if (event.originalEvent && !event.originalEvent.isTrusted) {
+      const element = document.getElementById(idName);
+      if (!element) {
+        return;
+      }
+      element.addEventListener('change', (event) => {
+        if (!event.isTrusted) {
           return;
         }
-        option.setParam(idName, $(event.currentTarget).prop('checked'));
+        option.setParam(idName, event.currentTarget.checked);
         saveOptions();
       });
     });
@@ -52,13 +96,15 @@ const canvasForOption = new TrailCanvas('gestureOptionCanvas', '10002');
     // type: ラジオボタン
     const radioIds = ['language'];
     radioIds.forEach((idName) => {
-      $('[name=' + idName + ']').on('change', (event) => {
-        if (event.originalEvent && !event.originalEvent.isTrusted) {
-          return;
-        }
-        option.setParam(idName, $(event.currentTarget).attr('value'));
-        saveOptions();
-        reflectSelectedLanguageToScreen();
+      document.querySelectorAll(`input[name="${idName}"]`).forEach((element) => {
+        element.addEventListener('change', (event) => {
+          if (!event.isTrusted) {
+            return;
+          }
+          option.setParam(idName, event.currentTarget.getAttribute('value'));
+          saveOptions();
+          reflectSelectedLanguageToScreen();
+        });
       });
     });
 
@@ -89,6 +135,9 @@ const setCanvasStyle = (canvas) => {
   canvas.setLineStyle('#000000', 1);
 
   const ctx = canvas.getCanvas().getContext('2d');
+  if (!ctx) {
+    return;
+  }
   ctx.font = 'bold 30px \'Arial\'';
   ctx.textBaseline = 'top';
   // ctx.fillStyle = '#FF0000';
@@ -114,33 +163,40 @@ const reflectOptionSettingsOnScreen = () => {
 
   // 各DOMに設定値を適用
   Object.keys(textValues).forEach((key) => {
-    const $inputTextElement = $('#' + key);
-    const setText = textValues[key];
-
-    $inputTextElement.val(setText);
+    const inputTextElement = document.getElementById(key);
+    if (inputTextElement) {
+      inputTextElement.value = textValues[key];
+    }
   });
 
   Object.keys(checkValues).forEach((key) => {
-    $('#' + key).prop('checked', checkValues[key]);
+    const checkboxElement = document.getElementById(key);
+    if (checkboxElement) {
+      checkboxElement.checked = checkValues[key];
+    }
   });
 
   Object.keys(radioValues).forEach((key) => {
     const value = radioValues[key];
-    $('[name=' + key + '][value=' + value + ']').prop('checked', true);
+    document.querySelectorAll(`input[name="${key}"]`).forEach((radioElement) => {
+      if (radioElement.value === value) {
+        radioElement.checked = true;
+      }
+    });
   });
 
   // ジェスチャー
   option.GESTURE_ID_LIST.forEach((key) => {
-    const $inputTextElement = $('#' + key);
+    const inputTextElement = document.getElementById(key);
     const setText = option.getParam(key, '');
 
-    if (!$inputTextElement.hasClass('input_gesture')) {
+    if (!inputTextElement || !inputTextElement.classList.contains('input_gesture')) {
       console.error('ジェスチャ設定に必須なDOM要素が見つかりません, {' + key + '}');
       return;
     }
 
-    setGestureInputComponent($inputTextElement, setText);
-    $inputTextElement.hide();
+    setGestureInputComponent(inputTextElement, setText);
+    hideElement(inputTextElement);
   });
 };
 
@@ -148,79 +204,100 @@ const reflectOptionSettingsOnScreen = () => {
  * タブに関する初期化と設定を行う
  */
 const initializeAndRegisterEventForTab = () => {
-  $('.changeTab').on('click', (event) => {
-    if (event.originalEvent && !event.originalEvent.isTrusted) {
-      return;
-    }
-    const $clickedTab = $(event.currentTarget);
-    reflectActiveTabToScreen($clickedTab);
+  document.querySelectorAll('.changeTab').forEach((tabElement) => {
+    tabElement.addEventListener('click', (event) => {
+      if (!event.isTrusted) {
+        return;
+      }
+      reflectActiveTabToScreen(event.currentTarget);
+    });
   });
 
-  const $defaultActiveTab = $('#tab_btn2.changeTab');
-  reflectActiveTabToScreen($defaultActiveTab);
+  const defaultActiveTab = document.querySelector('#tab_btn2.changeTab');
+  if (defaultActiveTab) {
+    reflectActiveTabToScreen(defaultActiveTab);
+  }
 };
 
 /**
  * アクティブなタブを画面に反映する
+ *
+ * @param {HTMLElement} target
  */
 let currentlySetColorClass = '';
-const reflectActiveTabToScreen = ($target) => {
-  const showBodyId = $target.data('show-body');
-  const setColorClass = $target.data('set-color');
+const reflectActiveTabToScreen = (target) => {
+  const showBodyId = target.dataset.showBody;
+  const setColorClass = target.dataset.setColor;
 
-  $('.tabBody').hide();
-  $('#' + showBodyId).show();
+  document.querySelectorAll('.tabBody').forEach((element) => {
+    hideElement(element);
+  });
+  showElement(document.getElementById(showBodyId));
 
   const activeTabClass = 'is-active';
-  $('.tabs li').removeClass(activeTabClass);
-  $target.closest('li').addClass(activeTabClass);
+  document.querySelectorAll('.tabs li').forEach((element) => {
+    element.classList.remove(activeTabClass);
+  });
+  target.closest('li')?.classList.add(activeTabClass);
 
-  const $switchDom = $('.js-switch-color');
-  const $allChangeableTab = $('.changeTab');
+  const switchDomList = document.querySelectorAll('.js-switch-color');
+  const allChangeableTabs = document.querySelectorAll('.changeTab');
   if (currentlySetColorClass) {
-    $switchDom.removeClass(currentlySetColorClass);
-    $allChangeableTab.removeClass(currentlySetColorClass);
+    switchDomList.forEach((element) => element.classList.remove(currentlySetColorClass));
+    allChangeableTabs.forEach((element) => element.classList.remove(currentlySetColorClass));
   }
-  $switchDom.addClass(setColorClass);
-  $target.addClass(setColorClass);
-  currentlySetColorClass = setColorClass;
+  if (setColorClass) {
+    switchDomList.forEach((element) => element.classList.add(setColorClass));
+    target.classList.add(setColorClass);
+  }
+  currentlySetColorClass = setColorClass || '';
 };
 
 /**
  * 使用言語の設定を画面に反映する
  */
 const reflectSelectedLanguageToScreen = () => {
-  const $langEn = $('.class_English');
-  const $langJa = $('.class_Japanese');
+  const langEnList = document.querySelectorAll('.class_English');
+  const langJaList = document.querySelectorAll('.class_Japanese');
   const currentLanguage = option.getLanguage();
 
   switch (currentLanguage) {
     default:
     // no break;
     case 'English':
-      $langEn.show();
-      $langJa.hide();
+      langEnList.forEach((element) => showElement(element));
+      langJaList.forEach((element) => hideElement(element));
       break;
     case 'Japanese':
-      $langEn.hide();
-      $langJa.show();
+      langEnList.forEach((element) => hideElement(element));
+      langJaList.forEach((element) => showElement(element));
       break;
   }
 
-  $('input.input_gesture').each((index, target) => {
+  document.querySelectorAll('input.input_gesture').forEach((target) => {
     const id = target.id;
-    const $target = $(target);
     const text = lang.gesture[id][currentLanguage];
-
-    $target.parent().siblings('th').text(text);
+    const headerCell = target.closest('tr')?.querySelector('th');
+    if (headerCell) {
+      headerCell.textContent = text;
+    }
   });
 };
 
 /**
- * @param {jQuery} $input
+ * Canvasイベントリスナーを解除する
  */
-// eslint-disable-next-line
-const createGestureInputComponent = ($input) => {
+const abortCanvasEvents = () => {
+  if (canvasEventAbortController) {
+    canvasEventAbortController.abort();
+    canvasEventAbortController = null;
+  }
+};
+
+/**
+ * @param {HTMLInputElement} inputElement
+ */
+const createGestureInputComponent = (inputElement) => {
   const drawCanvas = canvasForOption.getCanvas();
   const ctx = canvasForOption.getContext2d();
   if (!drawCanvas || !ctx) {
@@ -228,7 +305,7 @@ const createGestureInputComponent = ($input) => {
   }
 
   document.body.appendChild(drawCanvas);
-  $input.data('prevValue', $input.val());
+  inputElement.dataset.prevValue = inputElement.value;
   inputGesture.clear();
   canvasForOption.clearCanvas();
   ctx.globalAlpha = 0.5;
@@ -242,135 +319,182 @@ const createGestureInputComponent = ($input) => {
     canvasForOption.drawText(text, 80, 180 + (index * 80), '#ECECEC');
   });
 
-  const $canvas = $('#' + canvasForOption.getCanvasId());
-  $canvas.off();
-  $canvas
-      .on('mousedown', (event) => {
-        if (event.originalEvent && !event.originalEvent.isTrusted) {
-          return false;
-        }
-        const tmpX = event.pageX - $canvas.offset().left;
-        const tmpY = event.pageY - $canvas.offset().top;
-        inputGesture.addPoint(new MousePoint(tmpX, tmpY));
-        return false;
-      })
-      .on('mousemove', (event) => {
-        if (event.originalEvent && !event.originalEvent.isTrusted) {
-          return false;
-        }
-        if (event.buttons === 0) {
-          return;
-        }
+  abortCanvasEvents();
+  canvasEventAbortController = new AbortController();
+  const { signal } = canvasEventAbortController;
 
-        const tmpX = event.pageX - $canvas.offset().left;
-        const tmpY = event.pageY - $canvas.offset().top;
-        inputGesture.addPoint(new MousePoint(tmpX, tmpY));
-        if (inputGesture.isUpdateLine) {
-          inputGesture.updateAction(option);
+  const getRelativePoint = (event) => {
+    const rect = drawCanvas.getBoundingClientRect();
+    const tmpX = event.pageX - (rect.left + window.scrollX);
+    const tmpY = event.pageY - (rect.top + window.scrollY);
+    return new MousePoint(tmpX, tmpY);
+  };
 
-          canvasForOption.drawLine(
-              inputGesture.newLineFrom.x,
-              inputGesture.newLineFrom.y,
-              inputGesture.newLineTo.x,
-              inputGesture.newLineTo.y,
-          );
-        }
-        return false;
-      })
-      .on('mouseup', (event) => {
-        if (event.originalEvent && !event.originalEvent.isTrusted) {
-          return false;
-        }
-        const removeCanvas = document.getElementById(drawCanvas.id);
-        if (removeCanvas) {
-          document.body.removeChild(removeCanvas);
-        }
+  drawCanvas.addEventListener('mousedown', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.isTrusted) {
+      return;
+    }
+    inputGesture.addPoint(getRelativePoint(event));
+  }, { signal });
 
-        setGestureInputComponent($input, inputGesture.gestureCommands.rawString);
-        $input.triggerHandler('change');
-        return false;
-      });
+  drawCanvas.addEventListener('mousemove', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.isTrusted || event.buttons === 0) {
+      return;
+    }
+
+    inputGesture.addPoint(getRelativePoint(event));
+    if (inputGesture.isUpdateLine) {
+      inputGesture.updateAction(option);
+
+      canvasForOption.drawLine(
+          inputGesture.newLineFrom.x,
+          inputGesture.newLineFrom.y,
+          inputGesture.newLineTo.x,
+          inputGesture.newLineTo.y,
+      );
+    }
+  }, { signal });
+
+  drawCanvas.addEventListener('mouseup', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.isTrusted) {
+      return;
+    }
+    const removeCanvas = document.getElementById(drawCanvas.id);
+    if (removeCanvas) {
+      document.body.removeChild(removeCanvas);
+    }
+    abortCanvasEvents();
+
+    setGestureInputComponent(inputElement, inputGesture.gestureCommands.rawString);
+    handleGestureChange(inputElement);
+  }, { signal });
 };
 
-const setGestureInputComponent = ($input, gestureText) => {
+/**
+ * ジェスチャ入力値と表示用テキストを更新する
+ *
+ * @param {HTMLInputElement} inputElement
+ * @param {string} gestureText
+ */
+const setGestureInputComponent = (inputElement, gestureText) => {
   const setGestureText = gestureText ? Command.replaceCommandToDisplay(gestureText) : '\u00A0';
 
-  $input.val(gestureText);
-  $input.siblings('.views-gesture').text(setGestureText);
+  inputElement.value = gestureText;
+  const viewElement = inputElement.parentElement?.querySelector('.views-gesture');
+  if (viewElement) {
+    viewElement.textContent = setGestureText;
+  }
 };
 
-// eslint-disable-next-line
+/**
+ * ジェスチャ入力の変更を検証・保存する
+ *
+ * @param {HTMLInputElement} inputElement
+ */
+const handleGestureChange = (inputElement) => {
+  const inputGestureForm = inputElement.value;
+  const targetActionName = inputElement.getAttribute('id');
+  const prevValue = inputElement.dataset.prevValue ?? '';
+
+  if (!inputGestureForm.match(/^[RDLU]*$/)) {
+    setGestureInputComponent(inputElement, prevValue);
+    return;
+  }
+
+  const registeredAction = option.isGestureAlreadyExist(inputGestureForm);
+  if (registeredAction !== false && registeredAction !== targetActionName) {
+    const gestureLabel = lang.gesture[registeredAction][option.getLanguage()];
+    if (!window.confirm('すでに「' + gestureLabel + '」に設定されています。入れ替えますか？')) {
+      setGestureInputComponent(inputElement, prevValue);
+      return;
+    }
+
+    const registeredInput = document.getElementById(registeredAction);
+    if (registeredInput) {
+      setGestureInputComponent(registeredInput, '');
+    }
+    option.setParam(registeredAction, '');
+  }
+
+  setGestureInputComponent(inputElement, inputGestureForm);
+  hideElement(inputElement);
+
+  option.setParam(targetActionName, inputGestureForm);
+  saveOptions();
+};
+
 const registerEventForGesture = () => {
-  $('.reset_gesture').on('click', (event) => {
-    if (event.originalEvent && !event.originalEvent.isTrusted) {
-      return;
-    }
-    const name = $(event.currentTarget).data('target');
-    $('#' + name).val('').triggerHandler('change');
+  document.querySelectorAll('.reset_gesture').forEach((buttonElement) => {
+    buttonElement.addEventListener('click', (event) => {
+      if (!event.isTrusted) {
+        return;
+      }
+      const name = event.currentTarget.dataset.target;
+      const targetInput = document.getElementById(name);
+      if (!targetInput) {
+        return;
+      }
+      targetInput.value = '';
+      handleGestureChange(targetInput);
+    });
   });
 
-  $('.views-gesture').on('click', (event) => {
-    if (event.originalEvent && !event.originalEvent.isTrusted) {
-      return;
-    }
-    const $input = $(event.currentTarget).siblings('.input_gesture');
-    $input.show().focus();
-    createGestureInputComponent($input);
+  document.querySelectorAll('.views-gesture').forEach((viewElement) => {
+    viewElement.addEventListener('click', (event) => {
+      if (!event.isTrusted) {
+        return;
+      }
+      const inputElement = event.currentTarget.parentElement?.querySelector('.input_gesture');
+      if (!inputElement) {
+        return;
+      }
+      showElement(inputElement);
+      inputElement.focus();
+      createGestureInputComponent(inputElement);
+    });
   });
 
-  $('.input_gesture')
-      .on('blur', (event) => {
-        const $input = $(event.currentTarget);
-        const drawCanvasId = canvasForOption.getCanvasId();
-        const removeCanvas = document.getElementById(drawCanvasId);
-        if (removeCanvas) {
-          document.body.removeChild(removeCanvas);
-          $('#' + drawCanvasId).off();
-        }
-        $input.hide();
-      })
-      .on('change', (event) => {
-        if (event.originalEvent && !event.originalEvent.isTrusted) {
-          return;
-        }
-        const $input = $(event.target);
-        const inputGestureForm = $input.val();
-        const targetActionName = $input.attr('id');
+  document.querySelectorAll('.input_gesture').forEach((inputElement) => {
+    inputElement.addEventListener('blur', (event) => {
+      const targetInput = event.currentTarget;
+      const drawCanvasId = canvasForOption.getCanvasId();
+      const removeCanvas = document.getElementById(drawCanvasId);
+      if (removeCanvas) {
+        document.body.removeChild(removeCanvas);
+        abortCanvasEvents();
+      }
+      hideElement(targetInput);
+    });
 
-        if (!inputGestureForm.match(/^[RDLU]*$/)) {
-          setGestureInputComponent($input, $input.data('prevValue'));
-          return;
-        }
+    inputElement.addEventListener('change', (event) => {
+      if (!event.isTrusted) {
+        return;
+      }
+      handleGestureChange(event.currentTarget);
+    });
 
-        const registeredAction = option.isGestureAlreadyExist(inputGestureForm);
-        if (registeredAction !== false && registeredAction !== targetActionName) {
-          const gestureLabel = lang.gesture[registeredAction][option.getLanguage()];
-          if (!window.confirm('すでに「' + gestureLabel + '」に設定されています。入れ替えますか？')) {
-            setGestureInputComponent($input, $input.data('prevValue'));
-            return;
-          }
-
-          setGestureInputComponent($('#' + registeredAction), '');
-          option.setParam(registeredAction, '');
-        }
-
-        setGestureInputComponent($input, inputGestureForm);
-        $input.hide();
-
-        option.setParam(targetActionName, inputGestureForm);
-        saveOptions();
-      })
-      .on('click', (event) => {
-        if (event.originalEvent && !event.originalEvent.isTrusted) {
-          return;
-        }
-        createGestureInputComponent($(event.target));
-      });
+    inputElement.addEventListener('click', (event) => {
+      if (!event.isTrusted) {
+        return;
+      }
+      createGestureInputComponent(event.currentTarget);
+    });
+  });
 };
 
 const registerEventForAllReset = () => {
-  $('#reset_all').on('click', async (event) => {
-    if (event.originalEvent && !event.originalEvent.isTrusted) {
+  const resetAllButton = document.getElementById('reset_all');
+  if (!resetAllButton) {
+    return;
+  }
+  resetAllButton.addEventListener('click', async (event) => {
+    if (!event.isTrusted) {
       return;
     }
     const confirmOk = window.confirm(lang.confirmOptionReset[option.getLanguage()]);
@@ -384,7 +508,10 @@ const registerEventForAllReset = () => {
 };
 
 const setupColorWheel = () => {
-  $('#color_code').val(option.getColorCode());
+  const colorInput = document.getElementById('color_code');
+  if (colorInput) {
+    colorInput.value = option.getColorCode();
+  }
 };
 
 const saveOptions = () => {

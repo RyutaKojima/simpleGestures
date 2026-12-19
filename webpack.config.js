@@ -74,7 +74,7 @@ const baseWebpackConfig = {
           context: 'src/options_page',
           from: '**/*.*',
           globOptions: {
-            ignore: ['**/options_page.js'],
+            ignore: ['**/options_page.js', '**/*.test.ts'],
           },
           to: path.join(__dirname, 'dist', 'options_page'),
         },
