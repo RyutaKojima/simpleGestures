@@ -47,57 +47,8 @@ describe('chromeTabs - basic tab operations', () => {
   });
 });
 
-describe('chromeTabs - find operations', () => {
-  beforeEach(setupChromeTabsMock);
-
-  it('should find same url in current window', async () => {
-    const mockTabs = [
-      { id: 1, url: 'https://example.com/a' },
-      { id: 2, url: 'https://example.com/b' },
-    ] as chrome.tabs.Tab[];
-    (chrome.tabs.query as jest.Mock).mockImplementation(
-      (queryInfo, callback) => callback(mockTabs),
-    );
-
-    const found = await chromeTabs.findSameUrlInCurrentWindow(
-      'https://example.com/b',
-    );
-    expect(found).toBe(mockTabs[1]);
-
-    const notFound = await chromeTabs.findSameUrlInCurrentWindow(
-      'https://example.com/c',
-    );
-    expect(notFound).toBeUndefined();
-  });
-});
-
 describe('chromeTabs - create and reload operations', () => {
   beforeEach(setupChromeTabsMock);
-
-  it('should activate existing tab or create last in activateOrCreate', async () => {
-    const mockTabs = [{ id: 1, url: 'https://example.com/a' }] as chrome.tabs.Tab[];
-    (chrome.tabs.query as jest.Mock).mockImplementation(
-      (queryInfo, callback) => callback(mockTabs),
-    );
-
-    await chromeTabs.activateOrCreate('https://example.com/a');
-    expect(chrome.tabs.update).toHaveBeenCalledWith(1, { active: true });
-
-    (chrome.tabs.query as jest.Mock).mockImplementation((queryInfo, callback) => {
-      if (queryInfo.active) {
-        callback([mockTabs[0]]);
-      } else {
-        callback(mockTabs);
-      }
-    });
-
-    await chromeTabs.activateOrCreate('https://example.com/new');
-    expect(chrome.tabs.create).toHaveBeenCalledWith({
-      active: true,
-      openerTabId: 1,
-      url: 'https://example.com/new',
-    });
-  });
 
   it('should create active right tab, duplicate, and reload', async () => {
     const activeTab = { id: 5, index: 2 } as chrome.tabs.Tab;

@@ -26,18 +26,6 @@ export const chromeTabs = {
   activate(tab: Tab): void {
     chrome.tabs.update(tab.id, {active: true});
   },
-  async activateOrCreate(url: null | string = null) {
-    const safeUrl: string | null = isSafeTabUrl(url) ? url : null;
-    const extensionTab: null | Tab = safeUrl
-      ? await chromeTabs.findSameUrlInCurrentWindow(safeUrl)
-      : null;
-
-    if (extensionTab) {
-      chromeTabs.activate(extensionTab);
-    } else {
-      await chromeTabs.createLast(safeUrl);
-    }
-  },
   close(tab: Tab | Tab[]): void {
     if (Array.isArray(tab)) {
       const removeTabIds: number[] = tab.map((tab) => tab.id);
@@ -72,10 +60,6 @@ export const chromeTabs = {
     const activeTab: Tab = await chromeTabs.getActiveTab();
 
     await chrome.tabs.duplicate(activeTab.id);
-  },
-  async findSameUrlInCurrentWindow(url: string): Promise<Tab | undefined> {
-    const tabsInCurrentWindow: Tab[] = await chromeTabs.getCurrentWindowTabs();
-    return tabsInCurrentWindow.find((tab) => tab.url === url);
   },
   getActiveTab(): Promise<Tab> {
     return new Promise((resolve) => {

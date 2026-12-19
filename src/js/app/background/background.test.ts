@@ -24,6 +24,7 @@ const setupBackgroundMocks = async (): Promise<void> => {
           onMessageListener = listener;
         }),
       },
+      openOptionsPage: jest.fn().mockResolvedValue(undefined),
     },
     tabs: {
       create: jest.fn().mockResolvedValue({ id: 1 }),
@@ -102,10 +103,6 @@ describe('background script - install handler', () => {
   it('should open options page on install', async () => {
     onInstalledListener({ reason: 'install' });
     await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(chrome.tabs.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        url: 'chrome-extension://id/options_page/options_page.html',
-      }),
-    );
+    expect(chrome.runtime.openOptionsPage).toHaveBeenCalled();
   });
 });
