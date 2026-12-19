@@ -31,19 +31,19 @@ git clone git@github.com:RyutaKojima/simpleGestures.git
 2. package install
 
 ```
-yarn install
+pnpm install
 ```
 
 3. Check Style Guide
 
 ```
-yarn lint:all
+pnpm lint:all
 ```
 
 4. Build
 
 ```
-yarn build:clean
+pnpm build:clean
 ```
 
 ## License (ライセンス)

@@ -35,7 +35,6 @@
     "**/.vscode/**",
     "**/.next/**",
     "**/package.json",
-    "**/yarn-error.log",
-    "**/yarn.lock"
+    "**/pnpm-lock.yaml"
   ]
 }
