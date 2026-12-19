@@ -5,6 +5,7 @@
   "main": "index.js",
   "packageManager": "pnpm@12.21.0",
   "scripts": {
+    "ver": "node -v",
     "test": "jest",
     "security-check": "pnpm audit",
     "type-check": "tsc --noEmit",
@@ -63,5 +64,12 @@
   "dependencies": {
     "bowser": "^2.14.1",
     "camelcase": "^9.0.0"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.24.0",
+      "onFail": "download"
+    }
   }
 }
