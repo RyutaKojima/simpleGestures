@@ -3,18 +3,19 @@
   "version": "1.0.0",
   "description": "`simpleGesture` is Chrome extension to add mouse gestures.",
   "main": "index.js",
+  "packageManager": "pnpm@12.21.0",
   "scripts": {
     "test": "jest",
-    "security-check": "yarn audit",
+    "security-check": "pnpm audit",
     "type-check": "tsc --noEmit",
     "spell-check": "cspell lint -c ./cspell.json --no-progress --show-suggestions \"src/**/*.ts\" \"src/**/*.js\" \"src/**/*.json\" \"**/*.md\"",
     "eslint": "eslint \"src/js/app/**\"",
     "stylelint": "stylelint \"src/**/*.css\"",
-    "lint:all": "yarn type-check && yarn eslint && yarn stylelint",
-    "dev": "yarn build --watch",
+    "lint:all": "pnpm type-check && pnpm eslint && pnpm stylelint",
+    "dev": "pnpm build --watch",
     "build": "webpack",
-    "build:clean": "rm -rf dist && yarn build",
-    "build:publish": "rm -rf dist && yarn build --mode production && yarn zip",
+    "build:clean": "rm -rf dist && pnpm build",
+    "build:publish": "rm -rf dist && pnpm build --mode production && pnpm zip",
     "zip": "VER=`grep -o '\"version\": \"\\([0-9.]\\+\\)\"' ./dist/manifest.json | grep -o '[0-9.]\\+'` && mkdir -p ./publish && zip -r \"./publish/simpleGesture-${VER}.zip\" ./dist",
     "test:coverage": "jest --coverage"
   },
@@ -29,6 +30,8 @@
   },
   "homepage": "https://github.com/RyutaKojima/simpleGestures#readme",
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@eslint/js": "9.39.2",
     "@types/chrome": "0.2.6",
     "@types/jest": "^30.0.0",
     "@typescript-eslint/eslint-plugin": "8.76.0",
@@ -60,9 +63,5 @@
   "dependencies": {
     "bowser": "^2.14.1",
     "camelcase": "^9.0.0"
-  },
-  "resolutions": {
-    "glob": "^14.0.6",
-    "**/test-exclude/minimatch": "^11.0.8"
   }
 }
