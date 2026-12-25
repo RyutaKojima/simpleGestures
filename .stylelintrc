@@ -1,6 +1,5 @@
 {
     "extends": "stylelint-config-standard",
     "rules": {
-    },
-    "ignoreFiles": ["**/font/**/*.css"]
+    }
 }

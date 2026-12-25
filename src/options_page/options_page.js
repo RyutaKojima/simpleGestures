@@ -1,3 +1,4 @@
+import {renderCommandArrows} from '../js/app/command_arrow';
 import TrailCanvas from '../js/app/content/trail_canvas';
 import Command from '../js/app/domains/Entities/Gestures/Command';
 import InputGesture from '../js/app/domains/Entities/InputGesture';
@@ -383,12 +384,17 @@ const createGestureInputComponent = (inputElement) => {
  * @param {string} gestureText
  */
 const setGestureInputComponent = (inputElement, gestureText) => {
-  const setGestureText = gestureText ? Command.replaceCommandToDisplay(gestureText) : '\u00A0';
-
   inputElement.value = gestureText;
   const viewElement = inputElement.parentElement?.querySelector('.views-gesture');
-  if (viewElement) {
-    viewElement.textContent = setGestureText;
+  if (!viewElement) {
+    return;
+  }
+  if (gestureText) {
+    renderCommandArrows(viewElement, gestureText);
+    viewElement.setAttribute('aria-label', Command.replaceCommandToDisplay(gestureText));
+  } else {
+    viewElement.textContent = '\u00A0';
+    viewElement.removeAttribute('aria-label');
   }
 };
 
