@@ -5,9 +5,6 @@ module.exports = {
   transform: {
     '^.+\\.(ts|tsx|js|jsx)$': ['ts-jest', { tsconfig: { allowJs: true } }],
   },
-  transformIgnorePatterns: [
-    'node_modules/(?!(\\.pnpm/(camelcase|bowser)@|(camelcase|bowser)/))',
-  ],
   collectCoverageFrom: [
     'src/js/app/**/*.ts',
     '!src/js/app/**/*.d.ts',
