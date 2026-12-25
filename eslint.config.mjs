@@ -5,20 +5,8 @@ import sortKeysFix from "eslint-plugin-sort-keys-fix";
 import sortDestructureKeys from "eslint-plugin-sort-destructure-keys";
 import globals from "globals";
 import tsParser from "@typescript-eslint/parser";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import js from "@eslint/js";
-import { FlatCompat } from "@eslint/eslintrc";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const compat = new FlatCompat({
-    baseDirectory: __dirname,
-    recommendedConfig: js.configs.recommended,
-    allConfig: js.configs.all
-});
-
-export default [...compat.extends("plugin:@typescript-eslint/recommended"), {
+export default [...typescriptEslint.configs["flat/recommended"], {
 
     files: [
       "**/*.js",
@@ -28,7 +16,6 @@ export default [...compat.extends("plugin:@typescript-eslint/recommended"), {
     ],
 
     plugins: {
-        "@typescript-eslint": typescriptEslint,
         "simple-import-sort": simpleImportSort,
         "typescript-sort-keys": typescriptSortKeys,
         "sort-keys-fix": sortKeysFix,

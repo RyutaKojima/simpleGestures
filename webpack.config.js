@@ -18,20 +18,6 @@ const baseWebpackConfig = {
         exclude: /node_modules/,
         test: /\.tsx?$/,
         use: 'ts-loader',
-      },
-      {
-        test: /\.(scss|css)$/,
-        use: [
-          {
-            loader: 'style-loader',
-          }, {
-            loader: 'css-loader',
-          }, {
-            loader: 'sass-loader',
-            options: {
-              implementation: require('sass'),
-            },
-          }],
       }],
   },
 
@@ -98,10 +84,13 @@ module.exports = (env, argv) => {
   // for production
   const newWebpackConfig = {
     ...baseWebpackConfig,
+    devtool: false,
     mode: 'production',
+    optimization: {
+      ...baseWebpackConfig.optimization,
+      minimize: true,
+    },
   };
-
-  newWebpackConfig.optimization.minimize = true;
 
   return newWebpackConfig;
 };
