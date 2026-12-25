@@ -1,9 +1,10 @@
 /* eslint-disable  @typescript-eslint/no-explicit-any */
 
-import camelcase from 'camelcase';
-
 import Option from './domains/ValueObjects/option';
 import MyStorage from './storage';
+
+const snakeToCamel = (value: string): string =>
+  value.replace(/_+([a-zA-Z0-9])/g, (_, char: string) => char.toUpperCase());
 
 const GESTURE_ID_LIST = [
   'gesture_close_tab',
@@ -160,7 +161,7 @@ class LibOption {
    * @return {null|boolean}
    */
   paramExists(paramName: string): boolean {
-    const camelParamName = camelcase(paramName);
+    const camelParamName = snakeToCamel(paramName);
     return (
       this.optionsInstance !== null &&
       Object.prototype.hasOwnProperty.call(this.optionsInstance, camelParamName)
@@ -175,8 +176,11 @@ class LibOption {
    * @return {*}
    */
   getParam(paramName: string, defaultValue: any): any {
-    const camelParamName = camelcase(paramName);
-    return this.paramExists(camelParamName) ? this.optionsInstance[camelParamName] : defaultValue;
+    const camelParamName = snakeToCamel(paramName);
+    return this.optionsInstance !== null &&
+      Object.prototype.hasOwnProperty.call(this.optionsInstance, camelParamName)
+      ? this.optionsInstance[camelParamName]
+      : defaultValue;
   }
 
   /**

@@ -1,10 +1,9 @@
-import Bowser from 'bowser';
-
 import TrailCanvas from '../content/trail_canvas';
 import InputGesture from '../domains/Entities/InputGesture';
 import MousePoint from '../domains/ValueObjects/MousePoint';
 import Keyboard from '../keyboard';
 import Mouse, {HTMLChildElement, HTMLElementEvent} from '../mouse';
+import {isMacOrLinuxPlatform} from '../platform';
 import {backgroundResponse} from '../types/backgroundResponse';
 import {LineParameter, SendMessageParameter} from '../types/common';
 import ContentScripts from './content_scripts';
@@ -273,8 +272,7 @@ const scrollLeft = (): number =>
 
   let timerId: ReturnType<typeof setTimeout> | null = null;
   // Cache user agent OS check to avoid re-parsing on every contextmenu event
-  const parser = Bowser.getParser(window.navigator.userAgent);
-  const shouldSuppressEarlyContextMenu = parser.is('macOS') || parser.is('Linux');
+  const shouldSuppressEarlyContextMenu = isMacOrLinuxPlatform(window.navigator);
 
   /**
    * コンテキストメニューの呼び出しをされたときに実行されるイベント。

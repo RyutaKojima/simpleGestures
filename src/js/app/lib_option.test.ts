@@ -113,3 +113,42 @@ describe('LibOption - parameters, gestures, and reset', () => {
     expect(chrome.storage.local.clear).toHaveBeenCalled();
   });
 });
+
+describe('LibOption - paramExists and getParam key conversion', () => {
+  let libOption: LibOption;
+
+  beforeEach(() => {
+    setupStorageMock({});
+    libOption = new LibOption();
+    libOption.setRawStorageData(
+      JSON.stringify({
+        color_code: '#123456',
+        gesture_close_tab_without_pinned: 'LU',
+        line_width: 7,
+      }),
+    );
+  });
+
+  it('should resolve snake_case keys', () => {
+    expect(libOption.paramExists('color_code')).toBe(true);
+    expect(libOption.getParam('color_code', '#000000')).toBe('#123456');
+    expect(libOption.paramExists('line_width')).toBe(true);
+    expect(libOption.getParam('line_width', 1)).toBe(7);
+    expect(libOption.paramExists('gesture_close_tab_without_pinned')).toBe(true);
+    expect(libOption.getParam('gesture_close_tab_without_pinned', '')).toBe('LU');
+  });
+
+  it('should resolve already camelCase keys', () => {
+    expect(libOption.paramExists('colorCode')).toBe(true);
+    expect(libOption.getParam('colorCode', '#000000')).toBe('#123456');
+    expect(libOption.paramExists('lineWidth')).toBe(true);
+    expect(libOption.getParam('lineWidth', 1)).toBe(7);
+  });
+
+  it('should return false or defaultValue for __proto__ and unknown keys', () => {
+    expect(libOption.paramExists('__proto__')).toBe(false);
+    expect(libOption.getParam('__proto__', 'fallback')).toBe('fallback');
+    expect(libOption.paramExists('unknown_param')).toBe(false);
+    expect(libOption.getParam('unknown_param', 'fallback')).toBe('fallback');
+  });
+});
