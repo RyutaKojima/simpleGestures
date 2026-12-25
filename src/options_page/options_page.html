@@ -4,27 +4,25 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 	<title>simpleGestures Option</title>
-	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bulma/1.0.4/css/bulma.min.css">
-	<link rel="stylesheet" type="text/css" href="../font/flaticon.css">
 	<script src="../handler.js"></script>
 
 	<link rel="stylesheet" type="text/css" href="./options_page.css">
 	<script src="./index.js"></script>
 </head>
 <body class="theme-light">
-	<section class="section" style="padding-top: 1.5rem;">
+	<section class="section options-section">
 		<div class="container">
 			<h3 class="title is-3">
 				<span class="class_English">simpleGestures Option</span>
 				<span class="class_Japanese">simpleGestures設定</span>
 			</h3>
 
-			<div class="notification" style="padding: 0.5em; margin-bottom: 0.5em;">
+			<div class="notification options-notice">
 				<span class="class_English">Settings are saved automatically</span>
 				<span class="class_Japanese">設定は自動で保存されます。</span>
 			</div>
 
-			<div class="tabs is-small is-boxed" style="margin-bottom: 0rem;">
+			<div class="tabs is-small is-boxed options-tabs">
 				<ul>
 					<li class="is-active">
 						<a id="tab_btn1" class="changeTab" data-show-body="content_general" data-set-color="color-lightblue">
@@ -85,7 +83,7 @@
 							</th>
 							<td>
 								<label for="color_code"></label>
-								<input type="color" id="color_code" style="width: 100%; height: 2.5rem;"/>
+								<input type="color" id="color_code" class="color-picker" />
 							</td>
 						</tr>
 						<tr>
@@ -171,7 +169,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_new_tab" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_new_tab"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_new_tab"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -181,7 +179,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_new_tab_background" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_new_tab_background"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_new_tab_background"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -191,7 +189,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_duplicate_tab" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_duplicate_tab"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_duplicate_tab"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 
@@ -202,7 +200,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_pin_tab" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_pin_tab"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_pin_tab"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -212,7 +210,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_reload" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_reload"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_reload"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -222,7 +220,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_reload_all" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_reload_all"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_reload_all"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -232,7 +230,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_forward" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_forward"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_forward"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -242,7 +240,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_back" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_back"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_back"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -252,7 +250,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_scroll_top" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_scroll_top"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_scroll_top"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -262,7 +260,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_scroll_bottom" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_scroll_bottom"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_scroll_bottom"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -272,7 +270,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_next_tab" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_next_tab"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_next_tab"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -282,7 +280,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_prev_tab" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_prev_tab"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_prev_tab"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -292,7 +290,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_last_tab" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_last_tab"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_last_tab"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -302,7 +300,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_close_tab_without_pinned" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_close_tab_without_pinned"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_close_tab_without_pinned"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -312,7 +310,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_close_left_tab_without_pinned" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_close_left_tab_without_pinned"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_close_left_tab_without_pinned"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -322,7 +320,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_close_right_tab_without_pinned" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_close_right_tab_without_pinned"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_close_right_tab_without_pinned"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -332,7 +330,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_close_tab" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_close_tab"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_close_tab"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -342,7 +340,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_close_left_tab" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_close_left_tab"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_close_left_tab"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -352,7 +350,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_close_right_tab" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_close_right_tab"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_close_right_tab"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -362,7 +360,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_close_all_background" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_close_all_background"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_close_all_background"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -372,7 +370,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_close_all" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_close_all"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_close_all"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 
@@ -383,7 +381,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_window_maximize" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_window_maximize"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_window_maximize"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -393,7 +391,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_window_minimize" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_window_minimize"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_window_minimize"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -403,7 +401,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_window_normalize" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_window_normalize"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_window_normalize"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 
@@ -414,7 +412,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_open_extension" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_open_extension"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_open_extension"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<tr>
@@ -424,7 +422,7 @@
 							<td>
 								<span class="views-gesture"></span>
 								<input type="text" class="input is-small input_gesture" id="gesture_open_option" />
-								<button class="button is-small is-text reset_gesture" data-target="gesture_open_option"><a class="delete"></a></button>
+								<button class="button is-small is-text reset_gesture" data-target="gesture_open_option"><span class="delete" aria-hidden="true"></span></button>
 							</td>
 						</tr>
 						<!--<tr>-->
@@ -434,7 +432,7 @@
 							<!--<td>-->
 								<!--<span class="views-gesture"></span>-->
 								<!--<input type="text" class="input is-small input_gesture" id="gesture_restart" />-->
-								<!--<button class="button is-small is-text reset_gesture" data-target="gesture_restart"><a class="delete"></a></button>-->
+								<!--<button class="button is-small is-text reset_gesture" data-target="gesture_restart"><span class="delete" aria-hidden="true"></span></button>-->
 							<!--</td>-->
 						<!--</tr>-->
 
@@ -443,9 +441,9 @@
 				</div>
 			</div>
 
-			<div class="box" style="border: solid 1px red;">
+			<div class="box reset-box">
 				<button id="reset_all" class="button is-danger is-outlined">
-					<a class="delete"></a>
+					<span class="delete" aria-hidden="true"></span>
 					<span class="class_English">reset all options</span>
 					<span class="class_Japanese">すべての設定を初期化</span>
 				</button>
