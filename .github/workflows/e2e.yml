@@ -12,11 +12,13 @@ permissions:
 
 jobs:
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
 
     strategy:
+      fail-fast: false
       matrix:
         node-version: [26.x]
+        os: [ubuntu-latest, windows-latest, macos-latest]
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,15 +29,19 @@ jobs:
         node-version: ${{ matrix.node-version }}
         cache: 'pnpm'
     - run: pnpm install --frozen-lockfile
-    - name: Install Playwright Chromium
+    - name: Install Playwright Chromium (Linux)
+      if: runner.os == 'Linux'
       run: pnpm exec playwright install --with-deps chromium
+    - name: Install Playwright Chromium (Windows/macOS)
+      if: runner.os != 'Linux'
+      run: pnpm exec playwright install chromium
     - name: Run Playwright E2E tests
       run: pnpm test:e2e
     - name: Upload Playwright artifacts on failure
       if: failure()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: playwright-e2e-artifacts
+        name: playwright-e2e-artifacts-${{ matrix.os }}
         path: |
           playwright-report/
           test-results/
