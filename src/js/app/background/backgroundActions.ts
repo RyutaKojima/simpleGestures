@@ -1,3 +1,5 @@
+import {BackgroundActionCode} from '../gestures';
+import {GestureOptions} from '../types/common';
 import {isSafeUrl} from '../url';
 import actionBrowserRestart from './Action/browser_restart';
 import actionCloseActiveTab from './Action/close_active_tab';
@@ -25,33 +27,35 @@ import actionWindowNormalize from './Action/window_normalize';
 
 export {isSafeUrl};
 
+type BackgroundActionHandler = (options?: GestureOptions) => void | Promise<void>;
+
 /**
- * 各マウスジェスチャの処理
+ * 各マウスジェスチャの処理（BackgroundActionCode との網羅性を型で保証）
  */
-const gestureFunction: { [key: string]: (GestureOptions?) => void | Promise<void> } = {
-  'close_all': actionCloseAllTab,
-  'close_all_background': actionCloseAllBackgroundTab,
-  'close_left_tab': actionCloseLeftTab,
-  'close_left_tab_without_pinned': actionCloseLeftTabWithoutPinned,
-  'close_right_tab': actionCloseRightTab,
-  'close_right_tab_without_pinned': actionCloseRightTabWithoutPinned,
-  'close_tab': actionCloseActiveTab,
-  'close_tab_without_pinned': actionCloseActiveTabWithoutPinned,
-  'duplicate_tab': actionDuplicateTab,
-  'last_tab': actionRestoreLastTab,
-  'new_tab': actionOpenNewTab,
-  'new_tab_background': actionOpenNewTabBackGround,
-  'next_tab': actionNextTab,
-  'open_extension': actionOpenExtensionPage,
-  'open_option': actionOpenOptionPage,
-  'pin_tab': actionTogglePinTab,
-  'prev_tab': actionPrevTab,
-  'reload': actionReload,
-  'reload_all': actionReloadAll,
-  'restart': actionBrowserRestart,
-  'window_maximize': actionWindowMaximize,
-  'window_minimize': actionWindowMinimize,
-  'window_normalize': actionWindowNormalize,
+const gestureFunction: Record<BackgroundActionCode, BackgroundActionHandler> = {
+  close_all: actionCloseAllTab,
+  close_all_background: actionCloseAllBackgroundTab,
+  close_left_tab: actionCloseLeftTab,
+  close_left_tab_without_pinned: actionCloseLeftTabWithoutPinned,
+  close_right_tab: actionCloseRightTab,
+  close_right_tab_without_pinned: actionCloseRightTabWithoutPinned,
+  close_tab: actionCloseActiveTab,
+  close_tab_without_pinned: actionCloseActiveTabWithoutPinned,
+  duplicate_tab: actionDuplicateTab,
+  last_tab: actionRestoreLastTab,
+  new_tab: actionOpenNewTab,
+  new_tab_background: actionOpenNewTabBackGround,
+  next_tab: actionNextTab,
+  open_extension: actionOpenExtensionPage,
+  open_option: actionOpenOptionPage,
+  pin_tab: actionTogglePinTab,
+  prev_tab: actionPrevTab,
+  reload: actionReload,
+  reload_all: actionReloadAll,
+  restart: actionBrowserRestart,
+  window_maximize: actionWindowMaximize,
+  window_minimize: actionWindowMinimize,
+  window_normalize: actionWindowNormalize,
 };
 
 /**
@@ -73,10 +77,11 @@ export const backgroundActions = (
   }
 
   const safeHref = isSafeUrl(href) ? href : null;
-  const optionParams: { href: null | string; } = {
+  const optionParams: GestureOptions = {
     href: safeHref,
   };
-  gestureFunction[actionName](optionParams);
+  const result = gestureFunction[actionName as BackgroundActionCode](optionParams);
+  void Promise.resolve(result).catch(console.error);
 
   return true;
 };

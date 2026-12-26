@@ -1,4 +1,4 @@
-import {GESTURE_DEFAULT_MAP, GestureId, LanguageCode} from '../../gestures';
+import {GESTURE_DEFAULT_MAP, GESTURE_DEFINITIONS, GestureId, LanguageCode} from '../../gestures';
 
 export const DEFAULT_OPTION_VALUES = {
   actionTextOn: true,
@@ -121,43 +121,19 @@ class Option {
    * @return {object}
    */
   public serialize(): Record<string, unknown> {
-    return {
+    const serialized: Record<string, unknown> = {
       action_text_on: this.actionTextOn,
       color_code: this.colorCode,
       command_text_on: this.commandTextOn,
       enabled: this.enabled,
-      gesture_back: this.gestureBack,
-      gesture_close_all: this.gestureCloseAll,
-      gesture_close_all_background: this.gestureCloseAllBackground,
-
-      gesture_close_left_tab: this.gestureCloseLeftTab,
-      gesture_close_left_tab_without_pinned: this.gestureCloseLeftTabWithoutPinned,
-      gesture_close_right_tab: this.gestureCloseRightTab,
-      gesture_close_right_tab_without_pinned: this.gestureCloseRightTabWithoutPinned,
-      gesture_close_tab: this.gestureCloseTab,
-      gesture_close_tab_without_pinned: this.gestureCloseTabWithoutPinned,
-      gesture_duplicate_tab: this.gestureDuplicateTab,
-      gesture_forward: this.gestureForward,
-      gesture_last_tab: this.gestureLastTab,
-      gesture_new_tab: this.gestureNewTab,
-      gesture_new_tab_background: this.gestureNewTabBackground,
-      gesture_next_tab: this.gestureNextTab,
-      gesture_open_extension: this.gestureOpenExtension,
-      gesture_open_option: this.gestureOpenOption,
-      gesture_pin_tab: this.gesturePinTab,
-      gesture_prev_tab: this.gesturePrevTab,
-      gesture_reload: this.gestureReload,
-      gesture_reload_all: this.gestureReloadAll,
-      gesture_scroll_bottom: this.gestureScrollBottom,
-      gesture_scroll_top: this.gestureScrollTop,
-      gesture_window_maximize: this.gestureWindowMaximize,
-      gesture_window_minimize: this.gestureWindowMinimize,
-      gesture_window_normalize: this.gestureWindowNormalize,
-
       language: this.language,
       line_width: this.lineWidth,
       trail_on: this.trailOn,
     };
+    for (const def of GESTURE_DEFINITIONS) {
+      serialized[def.id] = this[def.optionKey];
+    }
+    return serialized;
   }
 
   /**

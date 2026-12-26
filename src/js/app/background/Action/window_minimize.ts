@@ -1,12 +1,5 @@
-import Window = chrome.windows.Window;
+import {updateCurrentWindowState} from './window_state';
 
 export default async (): Promise<void> => {
-  const currentWindow: Window = await chrome.windows.getCurrent();
-
-  await chrome.windows.update(
-    currentWindow.id,
-    {
-      state: 'minimized',
-    },
-  );
+  await updateCurrentWindowState('minimized');
 };

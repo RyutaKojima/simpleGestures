@@ -1,12 +1,12 @@
 export interface GestureOptions {
-    href: string|null;
+    href: string | null;
 }
 
-export interface SendMessageParameter {
-    event?: string;
-    href?: string;
-    msg: string;
-}
+export type SendMessageParameter =
+  | { event: string; href: string | null; msg: 'executeAction' }
+  | { msg: 'nextMenuSkipGet' }
+  | { msg: 'nextMenuSkipOff' }
+  | { msg: 'nextMenuSkipOn' };
 
 export interface LineParameter {
     fromX: number;

@@ -1,11 +1,11 @@
 {
   "compilerOptions": {
     "outDir": "./dist/js/",
-    "noImplicitAny": false,
+    "strict": true,
     "module": "es2020",
     "target": "es2020",
     "jsx": "react",
-    "types": ["chrome", "jest"],
+    "types": ["chrome", "jest", "node"],
     "typeRoots": ["node_modules/@types"],
     "sourceMap": true,
     "allowJs": true,
@@ -21,11 +21,12 @@
   },
   "include": [
     "src/js/app/**/*.ts",
-    "src/options_page/**/*.ts"
+    "src/options_page/**/*.ts",
+    "e2e/**/*.ts",
+    "playwright.config.ts"
   ],
   "exclude": [
     "node_modules",
-    "dist",
-    "src/options_page/**/*.test.ts"
+    "dist"
   ]
 }

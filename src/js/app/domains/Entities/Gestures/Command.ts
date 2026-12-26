@@ -2,7 +2,7 @@
  *
  */
 export default class Command {
-  private gestureCommands: string;
+  private gestureCommands = '';
 
   /**
      * @return {number}
