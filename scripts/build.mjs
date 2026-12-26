@@ -6,6 +6,7 @@ import * as esbuild from 'esbuild';
 
 const args = process.argv.slice(2);
 const modeIndex = args.indexOf('--mode');
+const isClean = args.includes('--clean');
 const isWatch = args.includes('--watch') || args.includes('-w');
 const isProduction =
   args.includes('--production') ||
@@ -77,6 +78,10 @@ const buildOptions = {
 };
 
 const run = async () => {
+  if (isClean) {
+    fs.rmSync(distDir, { force: true, recursive: true });
+  }
+
   if (isWatch) {
     const ctx = await esbuild.context(buildOptions);
     await ctx.watch();
