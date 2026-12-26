@@ -10,6 +10,7 @@ import actionCloseLeftTab from './Action/close_left_tab';
 import actionCloseLeftTabWithoutPinned from './Action/close_left_tab_without_pinned';
 import actionCloseRightTab from './Action/close_right_tab';
 import actionCloseRightTabWithoutPinned from './Action/close_right_tab_without_pinned';
+import actionLastActiveTab from './Action/last_active_tab';
 import actionNextTab from './Action/next_tab';
 import actionDuplicateTab from './Action/open_duplicate_tab';
 import actionOpenExtensionPage from './Action/open_extension_page';
@@ -43,6 +44,7 @@ const gestureFunction: Record<BackgroundActionCode, BackgroundActionHandler> = {
   close_tab: actionCloseActiveTab,
   close_tab_without_pinned: actionCloseActiveTabWithoutPinned,
   duplicate_tab: actionDuplicateTab,
+  last_active_tab: actionLastActiveTab,
   last_tab: actionRestoreLastTab,
   new_tab: actionOpenNewTab,
   new_tab_background: actionOpenNewTabBackGround,

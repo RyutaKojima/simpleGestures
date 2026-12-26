@@ -56,7 +56,7 @@ test('初回インストール時に設定ページが自動起動し CSP/コン
   await optionsPage.reload();
   await optionsPage.waitForLoadState('load');
 
-  await expect(optionsPage.locator('input.input_gesture')).toHaveCount(27);
+  await expect(optionsPage.locator('input.input_gesture')).toHaveCount(28);
   await expect(optionsPage.locator('#enabled')).toBeChecked();
   await expect(optionsPage.locator('#gesture_new_tab')).toHaveValue('D');
   const newTabCell = optionsPage.locator('input#gesture_new_tab').locator('..');
@@ -371,3 +371,74 @@ test('OS 別の右クリックイベント順序とコンテキストメニュ�
   }
 });
 
+const registerUpGestureForInput = async (optionsPage: Page, inputId: string): Promise<void> => {
+  const row = optionsPage.locator(`input#${inputId}`).locator('..');
+  await row.locator('.views-gesture').click();
+  const canvas = optionsPage.locator('#gestureOptionCanvas');
+  await expect(canvas).toBeVisible();
+
+  const box = await canvas.boundingBox();
+  if (!box) {
+    throw new Error('gestureOptionCanvas の boundingBox が取得できませんでした。');
+  }
+  const startX = box.x + box.width / 2;
+  const startY = box.y + box.height / 2 + 40;
+  await optionsPage.mouse.move(startX, startY);
+  await optionsPage.mouse.down({ button: 'left' });
+  await optionsPage.mouse.move(startX, startY - 120, { steps: 10 });
+  await optionsPage.mouse.up({ button: 'left' });
+
+  await expect(optionsPage.locator(`#${inputId}`)).toHaveValue('U');
+  await optionsPage.waitForTimeout(200);
+};
+
+test('直前に開いていたタブへ切り替えるアクションが複数タブ間で往復動作する', async ({
+  baseUrl,
+  context,
+  extensionId,
+}) => {
+  const optionsPage = await findOrWaitForOptionsPage(context, extensionId);
+  await optionsPage.waitForLoadState('load');
+  await registerUpGestureForInput(optionsPage, 'gesture_last_active_tab');
+
+  const [serviceWorker] = context.serviceWorkers();
+  const getActiveTabId = (): Promise<number | undefined> =>
+    serviceWorker.evaluate(async () => {
+      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      return tabs[0]?.id;
+    });
+
+  const tab1 = await context.newPage();
+  await tab1.goto(`${baseUrl}/page-a`);
+  await waitForContentScriptReady(tab1);
+  const tab1Id = await getActiveTabId();
+
+  const tab2 = await context.newPage();
+  await tab2.goto(`${baseUrl}/page-b`);
+  await waitForContentScriptReady(tab2);
+
+  const tab3 = await context.newPage();
+  await tab3.goto(`${baseUrl}/page-a`);
+  await waitForContentScriptReady(tab3);
+  const tab3Id = await getActiveTabId();
+
+  await tab1.bringToFront();
+  await tab1.waitForTimeout(100);
+  await tab3.bringToFront();
+  await tab3.waitForTimeout(100);
+  await tab1.bringToFront();
+  await tab1.waitForTimeout(100);
+  expect(await getActiveTabId()).toBe(tab1Id);
+
+  const upGesture: [{ x: number; y: number }, { x: number; y: number }] = [
+    { x: 260, y: 320 },
+    { x: 260, y: 160 },
+  ];
+
+  await drawRightGesture(tab1, upGesture);
+  await expect.poll(getActiveTabId).toBe(tab3Id);
+
+  await tab3.waitForTimeout(100);
+  await drawRightGesture(tab3, upGesture);
+  await expect.poll(getActiveTabId).toBe(tab1Id);
+});

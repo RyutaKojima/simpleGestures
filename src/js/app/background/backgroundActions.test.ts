@@ -35,6 +35,7 @@ describe('backgroundActions', () => {
 
   it('should return true for valid registered background actions', () => {
     expect(backgroundActions('close_tab')).toBe(true);
+    expect(backgroundActions('last_active_tab')).toBe(true);
     expect(backgroundActions('new_tab')).toBe(true);
     expect(backgroundActions('reload')).toBe(true);
     expect(backgroundActions('reload_without_cache')).toBe(true);
