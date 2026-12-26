@@ -1,7 +1,5 @@
-import {SendMessageParameter} from '../types/common';
+import {BackgroundResponse} from '../types/backgroundResponse';
 import actionOpenOptionPage from './Action/open_option_page';
-import MessageSender = chrome.runtime.MessageSender;
-import {backgroundResponse} from '../types/backgroundResponse';
 import {backgroundActions} from './backgroundActions';
 
 let nextMenuSkip = false;
@@ -9,50 +7,41 @@ let nextMenuSkip = false;
 /**
  * フロントからのメッセージリクエストに対する処理
  */
-const requestFunction = {
-  executeAction(request: SendMessageParameter): backgroundResponse {
-    const wasExecuted = backgroundActions(request.event, request.href);
+const handleMessage = (request: unknown): BackgroundResponse => {
+  if (!request || typeof request !== 'object') {
+    return {message: 'unknown command'};
+  }
 
-    return {
-      wasExecuted,
-    };
-  },
-  nextMenuSkipGet(): backgroundResponse {
-    return {
-      nextMenuSkip,
-    };
-  },
-  nextMenuSkipOff(): backgroundResponse {
-    nextMenuSkip = false;
-  },
-  nextMenuSkipOn(): backgroundResponse {
-    nextMenuSkip = true;
-  },
+  const message = request as Record<string, unknown>;
+  switch (message.msg) {
+    case 'executeAction': {
+      const eventName = typeof message.event === 'string' ? message.event : '';
+      const href = typeof message.href === 'string' ? message.href : null;
+      const wasExecuted = backgroundActions(eventName, href);
+      return {wasExecuted};
+    }
+    case 'nextMenuSkipGet':
+      return {nextMenuSkip};
+    case 'nextMenuSkipOff':
+      nextMenuSkip = false;
+      return;
+    case 'nextMenuSkipOn':
+      nextMenuSkip = true;
+      return;
+    default:
+      return {message: 'unknown command'};
+  }
 };
 
 /**
  * フロントサイドからのメッセージ受信した時に発生するイベント
- *
- * @param {type} param
  */
 chrome.runtime.onMessage.addListener((
-    request: SendMessageParameter,
-    sender: MessageSender,
+    request: unknown,
+    _sender,
     sendResponse,
 ) => {
-  if (
-    request &&
-    typeof request.msg === 'string' &&
-    Object.prototype.hasOwnProperty.call(requestFunction, request.msg)
-  ) {
-    const reqFunc = requestFunction[request.msg];
-    if (typeof reqFunc === 'function') {
-      sendResponse(reqFunc(request, sender));
-      return;
-    }
-  }
-
-  sendResponse({message: 'unknown command'});
+  sendResponse(handleMessage(request));
 });
 
 /**

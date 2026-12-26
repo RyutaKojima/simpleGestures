@@ -7,16 +7,16 @@ import Command from './Gestures/Command';
  *
  */
 export default class InputGesture {
-  public isUpdateLine: boolean;
+  public isUpdateLine = false;
 
-  public linkUrl: string|null;
+  public linkUrl: string | null = null;
 
-  public latestConfirmedPoint: MousePoint|null;
-  public trackingPoints: MousePoint[];
+  public latestConfirmedPoint: MousePoint | null = null;
+  public trackingPoints: MousePoint[] = [];
 
-  public gestureCommands: Command;
+  public gestureCommands: Command = new Command();
 
-  public gestureActionCode: string|null;
+  public gestureActionCode: string | null = null;
 
   /**
      * @return {number}
@@ -46,10 +46,10 @@ export default class InputGesture {
 
   /**
      *
-     * @param {string} linkUrl
+     * @param {string | null} linkUrl
      * @return {this}
      */
-  public setLinkUrl(linkUrl: string):this {
+  public setLinkUrl(linkUrl: string | null): this {
     this.linkUrl = linkUrl;
 
     return this;

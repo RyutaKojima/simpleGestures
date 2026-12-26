@@ -118,6 +118,12 @@ describe('LibOption - parameters, gestures, and reset', () => {
     await libOption.reset();
     expect(chrome.storage.local.clear).toHaveBeenCalled();
   });
+
+  it('should not throw when calling setParam or save before load', () => {
+    expect(() => libOption.setParam('gesture_new_tab', 'DU')).not.toThrow();
+    expect(() => libOption.save()).not.toThrow();
+    expect(chrome.storage.local.set).toHaveBeenCalled();
+  });
 });
 
 describe('LibOption - paramExists and getParam key conversion', () => {

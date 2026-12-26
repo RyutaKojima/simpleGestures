@@ -4,7 +4,7 @@ import MousePoint from '../domains/ValueObjects/MousePoint';
 import Keyboard from '../keyboard';
 import Mouse, {HTMLChildElement, HTMLElementEvent} from '../mouse';
 import {isMacOrLinuxPlatform} from '../platform';
-import {backgroundResponse} from '../types/backgroundResponse';
+import {BackgroundResponse} from '../types/backgroundResponse';
 import {LineParameter, SendMessageParameter} from '../types/common';
 import ContentScripts from './content_scripts';
 
@@ -72,7 +72,7 @@ const scrollLeft = (): number =>
    * @return {Promise}
    */
   const sendMessageToBackground =
-    (param: SendMessageParameter): Promise<backgroundResponse> => {
+    (param: SendMessageParameter): Promise<BackgroundResponse> => {
       return new Promise((resolve) => {
         try {
           chrome.runtime.sendMessage(param, (response) => {

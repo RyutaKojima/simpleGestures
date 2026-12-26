@@ -150,7 +150,7 @@ class LibOption {
     const camelParamName = snakeToCamel(paramName);
     return this.optionsInstance !== null &&
       Object.prototype.hasOwnProperty.call(this.optionsInstance, camelParamName)
-      ? this.optionsInstance[camelParamName]
+      ? (this.optionsInstance as unknown as Record<string, unknown>)[camelParamName]
       : defaultValue;
   }
 
@@ -162,7 +162,8 @@ class LibOption {
    */
   setParam(paramName: string, value: any): void {
     if (this.paramExists(paramName) || this.enableGestureParam(paramName)) {
-      this.optionsInstance = new Option({...this.optionsInstance.serialize(), [paramName]: value});
+      const currentOption = this.optionsInstance ?? new Option({});
+      this.optionsInstance = new Option({...currentOption.serialize(), [paramName]: value});
     }
   }
 
@@ -285,7 +286,8 @@ class LibOption {
    * 永続化する
    */
   save(): void {
-    const saveRawData: string = this.optionsInstance.toJson();
+    const currentOption = this.optionsInstance ?? new Option({});
+    const saveRawData: string = currentOption.toJson();
     this.storage.save(this.LOCAL_STORAGE_KEY, saveRawData);
   }
 }

@@ -1,5 +1,5 @@
-export type backgroundResponse =
-  { wasExecuted: boolean }
-  | { nextMenuSkip: boolean }
+export type BackgroundResponse =
   | { message: 'unknown command' }
-  | void
+  | { nextMenuSkip: boolean }
+  | { wasExecuted: boolean }
+  | void;

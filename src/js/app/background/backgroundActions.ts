@@ -1,3 +1,4 @@
+import {GestureOptions} from '../types/common';
 import {isSafeUrl} from '../url';
 import actionBrowserRestart from './Action/browser_restart';
 import actionCloseActiveTab from './Action/close_active_tab';
@@ -28,7 +29,7 @@ export {isSafeUrl};
 /**
  * 各マウスジェスチャの処理
  */
-const gestureFunction: { [key: string]: (GestureOptions?) => void | Promise<void> } = {
+const gestureFunction: { [key: string]: (options?: GestureOptions) => void | Promise<void> } = {
   'close_all': actionCloseAllTab,
   'close_all_background': actionCloseAllBackgroundTab,
   'close_left_tab': actionCloseLeftTab,
