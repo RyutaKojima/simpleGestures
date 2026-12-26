@@ -3,6 +3,21 @@ overrides:
   parse5: ^8.1.1
   test-exclude>minimatch: ^11.0.8
 
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  # 既存ロックファイルに含まれる 2026-12-21 公開分を一時許可（2026-12-29 JST 以降に削除可能）
+  - '@typescript-eslint/eslint-plugin@8.77.0'
+  - '@typescript-eslint/parser@8.77.0'
+  - '@typescript-eslint/project-service@8.77.0'
+  - '@typescript-eslint/scope-manager@8.77.0'
+  - '@typescript-eslint/tsconfig-utils@8.77.0'
+  - '@typescript-eslint/type-utils@8.77.0'
+  - '@typescript-eslint/types@8.77.0'
+  - '@typescript-eslint/typescript-estree@8.77.0'
+  - '@typescript-eslint/utils@8.77.0'
+  - '@typescript-eslint/visitor-keys@8.77.0'
+  - 'globals@17.15.1'
+
 allowBuilds:
   '@parcel/watcher': false
   esbuild: false
