@@ -8,3 +8,6 @@
 dist/
 publish/
 coverage/
+playwright-report/
+test-results/
+blob-report/
