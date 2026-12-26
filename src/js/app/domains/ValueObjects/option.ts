@@ -49,6 +49,7 @@ class Option {
   public readonly gestureBack: string;
   public readonly gestureScrollTop: string;
   public readonly gestureScrollBottom: string;
+  public readonly gestureLastActiveTab: string;
   public readonly gestureLastTab: string;
   public readonly gestureReloadAll: string;
   public readonly gestureNextTab: string;
@@ -96,6 +97,7 @@ class Option {
     this.gestureBack = getGesture(value, 'gesture_back');
     this.gestureScrollTop = getGesture(value, 'gesture_scroll_top');
     this.gestureScrollBottom = getGesture(value, 'gesture_scroll_bottom');
+    this.gestureLastActiveTab = getGesture(value, 'gesture_last_active_tab');
     this.gestureLastTab = getGesture(value, 'gesture_last_tab');
     this.gestureReloadAll = getGesture(value, 'gesture_reload_all');
     this.gestureNextTab = getGesture(value, 'gesture_next_tab');

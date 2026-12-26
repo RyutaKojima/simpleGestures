@@ -17,6 +17,7 @@ export type GestureId =
   | 'gesture_close_tab_without_pinned'
   | 'gesture_duplicate_tab'
   | 'gesture_forward'
+  | 'gesture_last_active_tab'
   | 'gesture_last_tab'
   | 'gesture_new_tab'
   | 'gesture_new_tab_background'
@@ -52,6 +53,7 @@ export type GestureOptionKey =
   | 'gestureCloseTabWithoutPinned'
   | 'gestureDuplicateTab'
   | 'gestureForward'
+  | 'gestureLastActiveTab'
   | 'gestureLastTab'
   | 'gestureNewTab'
   | 'gestureNewTabBackground'
@@ -196,6 +198,15 @@ export const GESTURE_DEFINITIONS: readonly GestureDefinition[] = [
       Japanese: '左のタブへ',
     },
     optionKey: 'gesturePrevTab',
+  },
+  {
+    defaultCommand: '',
+    id: 'gesture_last_active_tab',
+    label: {
+      English: 'Switch to last active tab',
+      Japanese: '直前に開いていたタブへ',
+    },
+    optionKey: 'gestureLastActiveTab',
   },
   {
     defaultCommand: '',

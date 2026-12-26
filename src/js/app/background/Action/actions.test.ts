@@ -7,6 +7,7 @@ import actionCloseLeftTab from './close_left_tab';
 import actionCloseLeftTabWithoutPinned from './close_left_tab_without_pinned';
 import actionCloseRightTab from './close_right_tab';
 import actionCloseRightTabWithoutPinned from './close_right_tab_without_pinned';
+import actionLastActiveTab from './last_active_tab';
 import actionNextTab from './next_tab';
 import actionDuplicateTab from './open_duplicate_tab';
 import actionOpenExtensionPage from './open_extension_page';
@@ -248,6 +249,7 @@ describe('Missing active tab guards', () => {
     await actionCloseLeftTabWithoutPinned();
     await actionCloseRightTab();
     await actionCloseRightTabWithoutPinned();
+    await actionLastActiveTab();
     await actionNextTab();
     await actionPrevTab();
     await actionReload();
@@ -298,3 +300,50 @@ describe('Navigation wraparound and fallback edge cases', () => {
     expect(chrome.sessions.restore).not.toHaveBeenCalled();
   });
 });
+
+describe('last_active_tab action', () => {
+  beforeEach(setupChromeMocks);
+
+  it('should activate the non-active tab with the latest lastAccessed timestamp', async () => {
+    const tabs = [
+      { active: false, id: 1, index: 0, lastAccessed: 1000 },
+      { active: true, id: 2, index: 1, lastAccessed: 5000 },
+      { active: false, id: 3, index: 2, lastAccessed: 3000 },
+      { active: false, id: 4, index: 3, lastAccessed: 2000 },
+    ];
+    (chrome.tabs.query as jest.Mock).mockImplementation((_q, cb) => cb(tabs));
+
+    await actionLastActiveTab();
+    expect(chrome.tabs.update).toHaveBeenCalledWith(3, { active: true });
+  });
+
+  it('should ignore tabs with undefined lastAccessed', async () => {
+    const tabs = [
+      { active: false, id: 1, index: 0, lastAccessed: undefined },
+      { active: false, id: 2, index: 1, lastAccessed: 1500 },
+      { active: true, id: 3, index: 2, lastAccessed: 4000 },
+    ];
+    (chrome.tabs.query as jest.Mock).mockImplementation((_q, cb) => cb(tabs));
+
+    await actionLastActiveTab();
+    expect(chrome.tabs.update).toHaveBeenCalledWith(2, { active: true });
+  });
+
+  it('should not activate any tab when only one tab exists or none have lastAccessed', async () => {
+    (chrome.tabs.query as jest.Mock).mockImplementation(
+      (_q, cb) => cb([{ active: true, id: 1, index: 0, lastAccessed: 1000 }]),
+    );
+    await actionLastActiveTab();
+    expect(chrome.tabs.update).not.toHaveBeenCalled();
+
+    (chrome.tabs.query as jest.Mock).mockImplementation((_q, cb) =>
+      cb([
+        { active: true, id: 1, index: 0, lastAccessed: 1000 },
+        { active: false, id: 2, index: 1 },
+      ]),
+    );
+    await actionLastActiveTab();
+    expect(chrome.tabs.update).not.toHaveBeenCalled();
+  });
+});
+
