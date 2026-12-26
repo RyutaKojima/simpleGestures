@@ -212,7 +212,7 @@ describe('options_page initialization and tabs', () => {
   });
   afterEach(cleanupOptionsPage);
 
-  it('should dynamically render all 26 gesture rows in definition order', () => {
+  it('should dynamically render all 27 gesture rows in definition order', () => {
     const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('input.input_gesture'));
     expect(inputs.map((el) => el.id)).toEqual(GESTURE_DEFINITIONS.map((def) => def.id));
   });

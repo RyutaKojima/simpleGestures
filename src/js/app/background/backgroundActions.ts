@@ -19,6 +19,7 @@ import actionOpenOptionPage from './Action/open_option_page';
 import actionPrevTab from './Action/prev_tab';
 import actionReload from './Action/reload';
 import actionReloadAll from './Action/reload_all';
+import actionReloadWithoutCache from './Action/reload_without_cache';
 import actionRestoreLastTab from './Action/restore_last_tab';
 import actionTogglePinTab from './Action/toggle_pin_tab';
 import actionWindowMaximize from './Action/window_maximize';
@@ -52,6 +53,7 @@ const gestureFunction: Record<BackgroundActionCode, BackgroundActionHandler> = {
   prev_tab: actionPrevTab,
   reload: actionReload,
   reload_all: actionReloadAll,
+  reload_without_cache: actionReloadWithoutCache,
   restart: actionBrowserRestart,
   window_maximize: actionWindowMaximize,
   window_minimize: actionWindowMinimize,

@@ -56,7 +56,7 @@ test('初回インストール時に設定ページが自動起動し CSP/コン
   await optionsPage.reload();
   await optionsPage.waitForLoadState('load');
 
-  await expect(optionsPage.locator('input.input_gesture')).toHaveCount(26);
+  await expect(optionsPage.locator('input.input_gesture')).toHaveCount(27);
   await expect(optionsPage.locator('#enabled')).toBeChecked();
   await expect(optionsPage.locator('#gesture_new_tab')).toHaveValue('D');
   const newTabCell = optionsPage.locator('input#gesture_new_tab').locator('..');

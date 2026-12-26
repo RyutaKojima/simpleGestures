@@ -16,6 +16,7 @@ import actionOpenOptionPage from './open_option_page';
 import actionPrevTab from './prev_tab';
 import actionReload from './reload';
 import actionReloadAll from './reload_all';
+import actionReloadWithoutCache from './reload_without_cache';
 import actionRestoreLastTab from './restore_last_tab';
 import actionTogglePinTab from './toggle_pin_tab';
 import actionWindowMaximize from './window_maximize';
@@ -196,6 +197,9 @@ describe('Reload, Session, and Window Actions', () => {
 
     await actionReloadAll();
     expect(chrome.tabs.reload).toHaveBeenCalledWith(1, { bypassCache: false });
+
+    await actionReloadWithoutCache();
+    expect(chrome.tabs.reload).toHaveBeenCalledWith(1, { bypassCache: true });
   });
 
   it('session, pin, and restart actions', async () => {
@@ -247,6 +251,7 @@ describe('Missing active tab guards', () => {
     await actionNextTab();
     await actionPrevTab();
     await actionReload();
+    await actionReloadWithoutCache();
     await actionTogglePinTab();
 
     expect(chrome.tabs.remove).not.toHaveBeenCalled();

@@ -37,6 +37,7 @@ describe('backgroundActions', () => {
     expect(backgroundActions('close_tab')).toBe(true);
     expect(backgroundActions('new_tab')).toBe(true);
     expect(backgroundActions('reload')).toBe(true);
+    expect(backgroundActions('reload_without_cache')).toBe(true);
     expect(backgroundActions('open_option')).toBe(true);
   });
 

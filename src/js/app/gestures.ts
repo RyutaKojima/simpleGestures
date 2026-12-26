@@ -27,6 +27,7 @@ export type GestureId =
   | 'gesture_prev_tab'
   | 'gesture_reload'
   | 'gesture_reload_all'
+  | 'gesture_reload_without_cache'
   | 'gesture_scroll_bottom'
   | 'gesture_scroll_top'
   | 'gesture_window_maximize'
@@ -61,6 +62,7 @@ export type GestureOptionKey =
   | 'gesturePrevTab'
   | 'gestureReload'
   | 'gestureReloadAll'
+  | 'gestureReloadWithoutCache'
   | 'gestureScrollBottom'
   | 'gestureScrollTop'
   | 'gestureWindowMaximize'
@@ -122,6 +124,15 @@ export const GESTURE_DEFINITIONS: readonly GestureDefinition[] = [
       Japanese: 'ページを再読み込み',
     },
     optionKey: 'gestureReload',
+  },
+  {
+    defaultCommand: '',
+    id: 'gesture_reload_without_cache',
+    label: {
+      English: 'Reload without cache',
+      Japanese: 'キャッシュを使用せずにページを再読み込み',
+    },
+    optionKey: 'gestureReloadWithoutCache',
   },
   {
     defaultCommand: '',
