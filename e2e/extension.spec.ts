@@ -235,3 +235,139 @@ test('設定変更（スクロール割り当て・拡張無効化）が実 Web 
   );
   expect(await page2.evaluate(() => window.scrollY)).toBe(0);
 });
+
+interface RecordedPointerEvent {
+  button: number;
+  defaultPrevented: boolean;
+  type: string;
+}
+
+const installEventRecorder = async (page: Page): Promise<void> => {
+  await page.evaluate(() => {
+    const win = window as unknown as {
+      __recordedEvents?: RecordedPointerEvent[];
+    };
+    win.__recordedEvents = [];
+    const record = (event: MouseEvent): void => {
+      win.__recordedEvents?.push({
+        button: event.button,
+        defaultPrevented: event.defaultPrevented,
+        type: event.type,
+      });
+    };
+    window.addEventListener('mousedown', record);
+    window.addEventListener('mouseup', record);
+    window.addEventListener('contextmenu', record);
+  });
+};
+
+const clearRecordedEvents = async (page: Page): Promise<void> => {
+  await page.evaluate(() => {
+    const win = window as unknown as { __recordedEvents?: RecordedPointerEvent[] };
+    win.__recordedEvents = [];
+  });
+};
+
+const getRecordedEvents = (page: Page): Promise<RecordedPointerEvent[]> =>
+  page.evaluate(() => {
+    const win = window as unknown as { __recordedEvents?: RecordedPointerEvent[] };
+    return win.__recordedEvents ?? [];
+  });
+
+const verifyNavigatorPlatform = async (page: Page): Promise<void> => {
+  const info = await page.evaluate(() => {
+    const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+    return {
+      platform: nav.userAgentData?.platform ?? '',
+      userAgent: nav.userAgent,
+    };
+  });
+  const combined = `${info.platform} ${info.userAgent}`.toLowerCase();
+  if (process.platform === 'win32') {
+    expect(combined).toMatch(/windows/);
+  } else if (process.platform === 'darwin') {
+    expect(combined).toMatch(/macos|mac os x|macintosh/);
+  } else {
+    expect(combined).toMatch(/linux/);
+  }
+};
+
+const clickRightAndReadEvents = async (
+  page: Page,
+  x: number,
+  y: number,
+): Promise<RecordedPointerEvent[]> => {
+  await clearRecordedEvents(page);
+  await page.mouse.click(x, y, { button: 'right' });
+  await page.waitForTimeout(100);
+  return getRecordedEvents(page);
+};
+
+const assertWindowsRightClickBehavior = async (page: Page): Promise<void> => {
+  const firstClick = await clickRightAndReadEvents(page, 260, 260);
+  expect(firstClick.map((e) => e.type)).toEqual(['mousedown', 'mouseup', 'contextmenu']);
+  expect(firstClick.find((e) => e.type === 'contextmenu')?.defaultPrevented).toBe(false);
+  await page.keyboard.press('Escape');
+
+  await clearRecordedEvents(page);
+  await drawRightGesture(page, [
+    { x: 200, y: 260 },
+    { x: 360, y: 260 },
+  ]);
+  await page.waitForTimeout(100);
+  const gestureEvents = await getRecordedEvents(page);
+  expect(gestureEvents.map((e) => e.type)).toEqual(['mousedown', 'mouseup', 'contextmenu']);
+  expect(gestureEvents.find((e) => e.type === 'contextmenu')?.defaultPrevented).toBe(true);
+
+  const afterGesture = await clickRightAndReadEvents(page, 260, 260);
+  expect(afterGesture.map((e) => e.type)).toEqual(['mousedown', 'mouseup', 'contextmenu']);
+  expect(afterGesture.find((e) => e.type === 'contextmenu')?.defaultPrevented).toBe(false);
+  await page.keyboard.press('Escape');
+};
+
+const assertUnixRightClickBehavior = async (page: Page, baseUrl: string): Promise<void> => {
+  const firstClick = await clickRightAndReadEvents(page, 260, 260);
+  expect(firstClick.map((e) => e.type)).toEqual(['mousedown', 'contextmenu', 'mouseup']);
+  expect(firstClick.find((e) => e.type === 'contextmenu')?.defaultPrevented).toBe(true);
+
+  const secondClick = await clickRightAndReadEvents(page, 260, 260);
+  expect(secondClick.find((e) => e.type === 'contextmenu')?.defaultPrevented).toBe(false);
+  await page.keyboard.press('Escape');
+
+  await page.waitForTimeout(600);
+  const afterExpire = await clickRightAndReadEvents(page, 260, 260);
+  expect(afterExpire.find((e) => e.type === 'contextmenu')?.defaultPrevented).toBe(true);
+
+  await page.locator('#target-link').click();
+  await expect(page).toHaveURL(`${baseUrl}/page-b`);
+  await waitForContentScriptReady(page);
+  await installEventRecorder(page);
+  await page.waitForTimeout(600);
+
+  await clearRecordedEvents(page);
+  await drawRightGesture(page, [
+    { x: 360, y: 260 },
+    { x: 200, y: 260 },
+  ]);
+  await expect(page).toHaveURL(`${baseUrl}/page-a`);
+};
+
+test('OS 別の右クリックイベント順序とコンテキストメニュー抑止・許可が正しく動作する', async ({
+  baseUrl,
+  context,
+  extensionId,
+}) => {
+  await findOrWaitForOptionsPage(context, extensionId);
+  const page = await context.newPage();
+  await page.goto(`${baseUrl}/page-a`);
+  await waitForContentScriptReady(page);
+  await verifyNavigatorPlatform(page);
+  await installEventRecorder(page);
+
+  if (process.platform === 'win32') {
+    await assertWindowsRightClickBehavior(page);
+  } else {
+    await assertUnixRightClickBehavior(page, baseUrl);
+  }
+});
+

@@ -39,11 +39,47 @@ const flushAsync = async (): Promise<void> => {
   await Promise.resolve();
 };
 
+const originalUserAgentDescriptor = Object.getOwnPropertyDescriptor(
+  window.navigator,
+  'userAgent',
+);
+const originalUserAgentDataDescriptor = Object.getOwnPropertyDescriptor(
+  window.navigator,
+  'userAgentData',
+);
+
 const setUserAgent = (userAgent: string): void => {
   Object.defineProperty(window.navigator, 'userAgent', {
     configurable: true,
     get: () => userAgent,
   });
+};
+
+const setUserAgentDataPlatform = (platform?: string): void => {
+  if (platform === undefined) {
+    if (originalUserAgentDataDescriptor) {
+      Object.defineProperty(window.navigator, 'userAgentData', originalUserAgentDataDescriptor);
+    } else {
+      delete (window.navigator as {userAgentData?: unknown}).userAgentData;
+    }
+    return;
+  }
+
+  Object.defineProperty(window.navigator, 'userAgentData', {
+    configurable: true,
+    get: () => ({platform}),
+  });
+};
+
+const restoreNavigator = (): void => {
+  if (originalUserAgentDescriptor) {
+    Object.defineProperty(window.navigator, 'userAgent', originalUserAgentDescriptor);
+  }
+  if (originalUserAgentDataDescriptor) {
+    Object.defineProperty(window.navigator, 'userAgentData', originalUserAgentDataDescriptor);
+  } else {
+    delete (window.navigator as {userAgentData?: unknown}).userAgentData;
+  }
 };
 
 interface HandlerSetupOptions {
@@ -54,6 +90,7 @@ interface HandlerSetupOptions {
   reloadPage?: jest.Mock;
   sendMessageImpl?: jest.Mock;
   userAgent?: string;
+  userAgentDataPlatform?: string;
 }
 
 interface HandlerSetupResult {
@@ -64,15 +101,10 @@ interface HandlerSetupResult {
 let activeHandler: ContentHandlerInstance | null = null;
 let mockTime = 10000;
 
-const setupHandler = async (config: HandlerSetupOptions = {}): Promise<HandlerSetupResult> => {
-  activeHandler?.dispose();
-  activeHandler = null;
-  mockTime += 2000;
-  jest.spyOn(Date, 'now').mockReturnValue(mockTime);
-  setUserAgent(config.userAgent ?? WINDOWS_UA);
-  document.body.innerHTML =
-    '<div><a id="testLink" href="https://example.com/test"><span>Click</span></a></div>';
-
+const mockCanvasAndChrome = (config: HandlerSetupOptions): {
+  confirmMock: jest.Mock;
+  sendMessage: jest.Mock;
+} => {
   jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
     beginPath: jest.fn(),
     clearRect: jest.fn(),
@@ -109,6 +141,20 @@ const setupHandler = async (config: HandlerSetupOptions = {}): Promise<HandlerSe
 
   const confirmMock = jest.fn().mockReturnValue(config.confirmResult ?? true);
   window.confirm = confirmMock;
+  return {confirmMock, sendMessage};
+};
+
+const setupHandler = async (config: HandlerSetupOptions = {}): Promise<HandlerSetupResult> => {
+  activeHandler?.dispose();
+  activeHandler = null;
+  mockTime += 2000;
+  jest.spyOn(Date, 'now').mockReturnValue(mockTime);
+  setUserAgent(config.userAgent ?? WINDOWS_UA);
+  setUserAgentDataPlatform(config.userAgentDataPlatform);
+  document.body.innerHTML =
+    '<div><a id="testLink" href="https://example.com/test"><span>Click</span></a></div>';
+
+  const {confirmMock, sendMessage} = mockCanvasAndChrome(config);
   activeHandler = initContentHandler(
     config.reloadPage ? {reloadPage: config.reloadPage} : undefined,
   );
@@ -119,6 +165,7 @@ const setupHandler = async (config: HandlerSetupOptions = {}): Promise<HandlerSe
 const cleanupHandler = (): void => {
   activeHandler?.dispose();
   activeHandler = null;
+  restoreNavigator();
   jest.useRealTimers();
   jest.restoreAllMocks();
 };
@@ -466,5 +513,64 @@ describe('content_handler - OS contextmenu and initial nextMenuSkip', () => {
     expect(dispatchContextmenu().defaultPrevented).toBe(true);
     jest.advanceTimersByTime(500);
     expect(dispatchContextmenu().defaultPrevented).toBe(true);
+  });
+});
+
+describe('content_handler - OS-specific event sequences', () => {
+  afterEach(cleanupHandler);
+
+  it('should follow Windows right-click sequence for single click and gesture', async () => {
+    await setupHandler({userAgent: WINDOWS_UA, userAgentDataPlatform: 'Windows'});
+    const link = document.getElementById('testLink')!;
+
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mouseup', 100, 100);
+    expect(dispatchContextmenu().defaultPrevented).toBe(false);
+
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    dispatchMouse('mouseup', 200, 100);
+    expect(dispatchContextmenu().defaultPrevented).toBe(true);
+
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mouseup', 100, 100);
+    expect(dispatchContextmenu().defaultPrevented).toBe(false);
+  });
+
+  it.each([
+    {platform: 'Linux', userAgent: LINUX_UA},
+    {platform: 'macOS', userAgent: MAC_UA},
+  ])('should execute gesture after early contextmenu on $platform', async ({
+    platform,
+    userAgent,
+  }) => {
+    const forwardSpy = jest.spyOn(window.history, 'forward').mockImplementation();
+    await setupHandler({userAgent, userAgentDataPlatform: platform});
+    const link = document.getElementById('testLink')!;
+
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    expect(dispatchContextmenu().defaultPrevented).toBe(true);
+    dispatchMouse('mousemove', 200, 100);
+    dispatchMouse('mouseup', 200, 100);
+    expect(forwardSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    {platform: 'Linux', userAgent: LINUX_UA},
+    {platform: 'macOS', userAgent: MAC_UA},
+  ])('should allow double right-click contextmenu on $platform', async ({
+    platform,
+    userAgent,
+  }) => {
+    await setupHandler({userAgent, userAgentDataPlatform: platform});
+    const link = document.getElementById('testLink')!;
+
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    expect(dispatchContextmenu().defaultPrevented).toBe(true);
+    dispatchMouse('mouseup', 100, 100);
+
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    expect(dispatchContextmenu().defaultPrevented).toBe(false);
+    dispatchMouse('mouseup', 100, 100);
   });
 });
