@@ -10,7 +10,7 @@
     "security-check": "pnpm audit",
     "type-check": "tsc --noEmit",
     "spell-check": "cspell lint -c ./cspell.json --no-progress --show-suggestions \"src/**/*.ts\" \"src/**/*.js\" \"src/**/*.json\" \"**/*.md\"",
-    "eslint": "eslint \"src/js/app/**\"",
+    "eslint": "eslint \"src/js/app/**\" \"src/options_page/**/*.ts\"",
     "stylelint": "stylelint \"src/**/*.css\"",
     "lint:all": "pnpm type-check && pnpm eslint && pnpm stylelint",
     "dev": "pnpm build --watch",

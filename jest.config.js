@@ -7,7 +7,9 @@ module.exports = {
   },
   collectCoverageFrom: [
     'src/js/app/**/*.ts',
-    '!src/js/app/**/*.d.ts',
+    'src/options_page/**/*.ts',
+    '!src/**/*.d.ts',
+    '!src/**/*.test.ts',
   ],
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov', 'html', 'text-summary'],

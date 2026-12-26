@@ -39,7 +39,7 @@ const copyStaticAssets = () => {
           return true;
         }
         const base = path.basename(src);
-        return base !== 'options_page.js' && !base.endsWith('.test.ts');
+        return !base.endsWith('.ts');
       },
       recursive: true,
     },
@@ -63,7 +63,7 @@ const buildOptions = {
   entryPoints: {
     background: path.join(srcDir, 'js/app/background/background.ts'),
     handler: path.join(srcDir, 'js/app/content/handler.ts'),
-    'options_page/index': path.join(srcDir, 'options_page/options_page.js'),
+    'options_page/index': path.join(srcDir, 'options_page/options_page.ts'),
   },
   format: 'iife',
   legalComments: 'none',

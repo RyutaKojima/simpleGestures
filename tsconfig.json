@@ -12,19 +12,20 @@
     "esModuleInterop": true,
     "lib": [
       "dom",
-      "es2015",
-      "scripthost",
-      "es2015.promise"
+      "dom.iterable",
+      "es2020"
     ],
     "moduleResolution": "node",
     "resolveJsonModule": true,
     "isolatedModules": true
   },
   "include": [
-    "src/js/app/**/*.ts"
+    "src/js/app/**/*.ts",
+    "src/options_page/**/*.ts"
   ],
   "exclude": [
     "node_modules",
-    "dist"
+    "dist",
+    "src/options_page/**/*.test.ts"
   ]
 }
