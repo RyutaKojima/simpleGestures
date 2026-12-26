@@ -42,7 +42,7 @@
     "@typescript-eslint/parser": "8.77.0",
     "cspell": "^10.0.1",
     "esbuild": "^0.28.2",
-    "eslint": "9.39.2",
+    "eslint": "10.17.0",
     "eslint-plugin-simple-import-sort": "14.0.0",
     "eslint-plugin-sort-destructure-keys": "3.0.0",
     "eslint-plugin-sort-keys-fix": "1.1.2",
