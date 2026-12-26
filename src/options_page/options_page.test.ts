@@ -132,7 +132,12 @@ describe('options_page.html', () => {
   });
 
   it('should not contain inline handlers, inline styles, or nested anchors in buttons', () => {
-    const htmlWithoutComments = optionsHtml.replace(/<!--[\s\S]*?-->/g, '');
+    let htmlWithoutComments = optionsHtml;
+    let previousHtml: string;
+    do {
+      previousHtml = htmlWithoutComments;
+      htmlWithoutComments = htmlWithoutComments.replace(/<!--[\s\S]*?-->/g, '');
+    } while (htmlWithoutComments !== previousHtml);
     expect(htmlWithoutComments).not.toMatch(/\son[a-z]+\s*=/i);
     expect(htmlWithoutComments).not.toMatch(/\sstyle\s*=/i);
     expect(htmlWithoutComments).not.toMatch(/<button\b[^>]*>[\s\S]*?<a\b[\s\S]*?<\/button>/i);
