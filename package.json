@@ -50,7 +50,7 @@
     "globals": "^17.11.0",
     "jest": "^30.4.2",
     "jest-environment-jsdom": "^30.4.1",
-    "stylelint": "17.14.1",
+    "stylelint": "17.16.0",
     "stylelint-config-standard": "40.0.0",
     "ts-jest": "^29.4.12",
     "typescript": "5.6.3"
