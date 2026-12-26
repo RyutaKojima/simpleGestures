@@ -58,3 +58,20 @@ describe('InputGesture', () => {
     expect(inputGesture.gestureActionName(option)).not.toBe('');
   });
 });
+
+describe('InputGesture - boundary cases', () => {
+  it('should return origin points and empty action name for fewer than two points', () => {
+    const inputGesture = new InputGesture();
+    const option = new LibOption();
+    option.setRawStorageData(null);
+
+    expect(inputGesture.newLineFrom).toEqual(new MousePoint(0, 0));
+    expect(inputGesture.newLineTo).toEqual(new MousePoint(0, 0));
+    expect(inputGesture.gestureActionName(option)).toBe('');
+
+    const first = new MousePoint(12, 34);
+    inputGesture.addPoint(first);
+    expect(inputGesture.newLineFrom).toEqual(new MousePoint(0, 0));
+    expect(inputGesture.newLineTo).toEqual(first);
+  });
+});

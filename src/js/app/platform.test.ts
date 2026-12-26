@@ -89,6 +89,7 @@ describe('isMacOrLinuxPlatform - userAgent fallback', () => {
     expect(isMacOrLinuxPlatform({userAgent: IPHONE_UA})).toBe(false);
     expect(isMacOrLinuxPlatform({userAgent: IPAD_UA})).toBe(false);
     expect(isMacOrLinuxPlatform({userAgent: ''})).toBe(false);
+    expect(isMacOrLinuxPlatform({})).toBe(false);
   });
 
   it('uses window.navigator when argument is omitted', () => {

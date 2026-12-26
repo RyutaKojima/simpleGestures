@@ -104,13 +104,11 @@ class LibOption {
 
     this.gestureHash = {};
     this.GESTURE_ID_LIST.forEach((key) => {
-      if (this.paramExists(key)) {
-        const command: string = this.getParam(key, '');
-        const action: string = key.replace('gesture_', '');
-        if (command) {
-          // cut "gesture_" prefix
-          this.gestureHash[command] = action;
-        }
+      const command: string = this.getParam(key, '');
+      const action: string = key.replace('gesture_', '');
+      if (command) {
+        // cut "gesture_" prefix
+        this.gestureHash[command] = action;
       }
     });
   }
@@ -122,7 +120,7 @@ class LibOption {
    * @return {string[]|boolean}
    */
   enableGestureParam(paramName: string): boolean {
-    return (this.GESTURE_ID_LIST && this.GESTURE_ID_LIST.indexOf(paramName) !== -1);
+    return this.GESTURE_ID_LIST.includes(paramName);
   }
 
   /**

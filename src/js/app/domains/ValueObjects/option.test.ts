@@ -58,3 +58,18 @@ describe('Option', () => {
     expect(validShortHex.lineWidth).toBe(10);
   });
 });
+
+describe('Option - defaults and line_width boundaries', () => {
+  it('should initialize defaults with no args and validate line_width boundaries', () => {
+    const defaultOpt = new Option();
+    expect(defaultOpt.enabled).toBe(true);
+    expect(defaultOpt.lineWidth).toBe(3);
+
+    expect(new Option({ line_width: 1 }).lineWidth).toBe(1);
+    expect(new Option({ line_width: 50 }).lineWidth).toBe(50);
+    expect(new Option({ line_width: 0 }).lineWidth).toBe(3);
+    expect(new Option({ line_width: 51 }).lineWidth).toBe(3);
+    expect(new Option({ line_width: 1.5 }).lineWidth).toBe(3);
+    expect(new Option({ line_width: {} }).lineWidth).toBe(3);
+  });
+});

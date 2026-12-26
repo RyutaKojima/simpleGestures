@@ -105,4 +105,10 @@ describe('background script - install handler', () => {
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(chrome.runtime.openOptionsPage).toHaveBeenCalled();
   });
+
+  it('should not open options page on update', async () => {
+    onInstalledListener({ reason: 'update' });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(chrome.runtime.openOptionsPage).not.toHaveBeenCalled();
+  });
 });
