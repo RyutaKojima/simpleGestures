@@ -72,4 +72,12 @@ describe('Option - defaults and line_width boundaries', () => {
     expect(new Option({ line_width: 1.5 }).lineWidth).toBe(3);
     expect(new Option({ line_width: {} }).lineWidth).toBe(3);
   });
+
+  it('should handle gesture_reload_without_cache default, override, and serialization', () => {
+    expect(new Option().gestureReloadWithoutCache).toBe('');
+
+    const opt = new Option({ gesture_reload_without_cache: 'UD' });
+    expect(opt.gestureReloadWithoutCache).toBe('UD');
+    expect(opt.serialize()).toHaveProperty('gesture_reload_without_cache', 'UD');
+  });
 });

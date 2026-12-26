@@ -6,13 +6,13 @@ import {
 } from './gestures';
 
 describe('GESTURE_DEFINITIONS', () => {
-  it('defines 26 unique gesture IDs and option keys', () => {
+  it('defines 27 unique gesture IDs and option keys', () => {
     const ids = GESTURE_DEFINITIONS.map((def) => def.id);
     const optionKeys = GESTURE_DEFINITIONS.map((def) => def.optionKey);
 
-    expect(GESTURE_DEFINITIONS).toHaveLength(26);
-    expect(new Set(ids).size).toBe(26);
-    expect(new Set(optionKeys).size).toBe(26);
+    expect(GESTURE_DEFINITIONS).toHaveLength(27);
+    expect(new Set(ids).size).toBe(27);
+    expect(new Set(optionKeys).size).toBe(27);
     expect(GESTURE_ID_LIST).toEqual(ids);
   });
 

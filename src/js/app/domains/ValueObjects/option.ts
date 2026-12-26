@@ -44,6 +44,7 @@ class Option {
   public readonly gestureDuplicateTab: string;
   public readonly gesturePinTab: string;
   public readonly gestureReload: string;
+  public readonly gestureReloadWithoutCache: string;
   public readonly gestureForward: string;
   public readonly gestureBack: string;
   public readonly gestureScrollTop: string;
@@ -90,6 +91,7 @@ class Option {
     this.gestureDuplicateTab = getGesture(value, 'gesture_duplicate_tab');
     this.gesturePinTab = getGesture(value, 'gesture_pin_tab');
     this.gestureReload = getGesture(value, 'gesture_reload');
+    this.gestureReloadWithoutCache = getGesture(value, 'gesture_reload_without_cache');
     this.gestureForward = getGesture(value, 'gesture_forward');
     this.gestureBack = getGesture(value, 'gesture_back');
     this.gestureScrollTop = getGesture(value, 'gesture_scroll_top');
