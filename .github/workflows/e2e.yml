@@ -33,7 +33,7 @@ jobs:
       run: pnpm test:e2e
     - name: Upload Playwright artifacts on failure
       if: failure()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: playwright-e2e-artifacts
         path: |
