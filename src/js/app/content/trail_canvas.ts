@@ -37,17 +37,17 @@ class TrailCanvas {
   }
 
   /**
-   * @return {null|string}
+   * @return {string}
    */
-  getCanvasId(): null|string {
-    return (this.myCanvas) ? this.myCanvas.id : null;
+  getCanvasId(): string {
+    return this.myCanvas.id;
   }
 
   /**
    * @return {null|CanvasRenderingContext2D}
    */
   getContext2d(): null|CanvasRenderingContext2D {
-    return (this.myCanvas) ? this.myCanvas.getContext('2d') : null;
+    return this.myCanvas.getContext('2d');
   }
 
   /**
@@ -57,12 +57,10 @@ class TrailCanvas {
    * @param {number} height
    */
   setCanvasSize(width: number, height: number): void {
-    if (this.myCanvas) {
-      // this.myCanvas.style.width    = width + "px";
-      // this.myCanvas.style.height   = height + "px";
-      this.myCanvas.width = width;
-      this.myCanvas.height = height;
-    }
+    // this.myCanvas.style.width    = width + "px";
+    // this.myCanvas.style.height   = height + "px";
+    this.myCanvas.width = width;
+    this.myCanvas.height = height;
   }
 
   /**
