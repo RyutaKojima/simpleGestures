@@ -1,162 +1,5 @@
-const createTrustedMouseEvent = (
-  type: string,
-  eventInitDict?: MouseEventInit,
-): MouseEvent => {
-  const event = new MouseEvent(type, eventInitDict);
-  const symbols = Object.getOwnPropertySymbols(event);
-  if (symbols.length > 0) {
-    const impl = (event as unknown as Record<symbol, unknown>)[symbols[0]];
-    if (impl) {
-      Object.defineProperty(impl, 'isTrusted', {
-        get() {
-          return true;
-        },
-        set() {},
-      });
-    }
-  }
-  return event;
-};
-
-type EventListenerItem = {
-  listener: EventListenerOrEventListenerObject;
-  options?: boolean | AddEventListenerOptions;
-  type: string;
-};
-
-const docListeners: EventListenerItem[] = [];
-const originalAddEventListener = document.addEventListener.bind(document);
-
-document.addEventListener = (
-  type: string,
-  listener: EventListenerOrEventListenerObject,
-  options?: boolean | AddEventListenerOptions,
-) => {
-  docListeners.push({ listener, options, type });
-  originalAddEventListener(type, listener, options);
-};
-
-const cleanupDocListeners = (): void => {
-  for (const { listener, options, type } of docListeners) {
-    document.removeEventListener(type, listener, options);
-  }
-  docListeners.length = 0;
-};
-
-const setupHandlerMock = async (): Promise<void> => {
-  cleanupDocListeners();
-  jest.resetModules();
-  document.body.innerHTML =
-    '<div><a id="testLink" href="https://example.com/test"><span>Click</span></a></div>';
-
-  jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-    beginPath: jest.fn(),
-    clearRect: jest.fn(),
-    fillStyle: '',
-    fillText: jest.fn(),
-    lineTo: jest.fn(),
-    lineWidth: 0,
-    moveTo: jest.fn(),
-    stroke: jest.fn(),
-    strokeStyle: '',
-  } as unknown as CanvasRenderingContext2D);
-
-  globalThis.chrome = {
-    runtime: {
-      sendMessage: jest.fn((param, callback) => {
-        if (callback) {
-          callback({ nextMenuSkip: false });
-        }
-      }),
-    },
-    storage: {
-      local: {
-        get: jest.fn((key, cb) =>
-          cb({ options: JSON.stringify({ enabled: true, trail_on: true }) }),
-        ),
-      },
-    },
-  } as unknown as typeof chrome;
-
-  window.confirm = jest.fn().mockReturnValue(true);
-
-  await import('./handler');
-};
-
-describe('handler.ts - keyboard events', () => {
-  beforeEach(setupHandlerMock);
-
-  afterEach(() => {
-    cleanupDocListeners();
-    jest.restoreAllMocks();
-  });
-
-  it('should handle focus, keydown, keyup events', async () => {
-    const focusEvent = new FocusEvent('focus', { bubbles: true });
-    window.dispatchEvent(focusEvent);
-
-    const keydownEvent = new KeyboardEvent('keydown', {
-      bubbles: true,
-      key: 'Control',
-    });
-    document.dispatchEvent(keydownEvent);
-
-    const keyupEvent = new KeyboardEvent('keyup', {
-      bubbles: true,
-      key: 'Control',
-    });
-    document.dispatchEvent(keyupEvent);
-  });
-});
-
-describe('handler.ts - mouse events', () => {
-  beforeEach(setupHandlerMock);
-
-  afterEach(() => {
-    cleanupDocListeners();
-    jest.restoreAllMocks();
-  });
-
-  it('should handle mousedown, mousemove, mouseup, contextmenu sequence', async () => {
-    const link = document.getElementById('testLink')!;
-
-    const mousedown = createTrustedMouseEvent('mousedown', {
-      bubbles: true,
-      button: 2,
-      buttons: 2,
-      clientX: 100,
-      clientY: 100,
-    });
-    Object.defineProperty(mousedown, 'pageX', { value: 100 });
-    Object.defineProperty(mousedown, 'pageY', { value: 100 });
-    Object.defineProperty(mousedown, 'target', { value: link });
-    document.dispatchEvent(mousedown);
-
-    const mousemove = createTrustedMouseEvent('mousemove', {
-      bubbles: true,
-      button: 2,
-      buttons: 2,
-      clientX: 200,
-      clientY: 100,
-    });
-    Object.defineProperty(mousemove, 'pageX', { value: 200 });
-    Object.defineProperty(mousemove, 'pageY', { value: 100 });
-    document.dispatchEvent(mousemove);
-
-    const mouseup = createTrustedMouseEvent('mouseup', {
-      bubbles: true,
-      button: 2,
-      buttons: 0,
-    });
-    document.dispatchEvent(mouseup);
-
-    const contextmenu = createTrustedMouseEvent('contextmenu', {
-      bubbles: true,
-      cancelable: true,
-    });
-    document.dispatchEvent(contextmenu);
-  });
-});
+import * as contentHandlerModule from './content_handler';
+import {ContentHandlerInstance, initContentHandler} from './content_handler';
 
 const LINUX_UA = [
   'Mozilla/5.0 (X11; Linux x86_64)',
@@ -176,184 +19,427 @@ const MAC_UA = [
   'Chrome/120.0.0.0 Safari/537.36',
 ].join(' ');
 
-let mockTime = 10000;
-const setupHandlerWithUserAgent = async (userAgent: string): Promise<void> => {
-  mockTime += 2000;
-  jest.spyOn(Date, 'now').mockReturnValue(mockTime);
+const markTrusted = <T extends Event>(event: T): T => {
+  const symbols = Object.getOwnPropertySymbols(event);
+  if (symbols.length > 0) {
+    const impl = (event as unknown as Record<symbol, unknown>)[symbols[0]];
+    if (impl) {
+      Object.defineProperty(impl, 'isTrusted', {
+        get: () => true,
+        set: () => undefined,
+      });
+    }
+  }
+  return event;
+};
+
+const flushAsync = async (): Promise<void> => {
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+};
+
+const setUserAgent = (userAgent: string): void => {
   Object.defineProperty(window.navigator, 'userAgent', {
     configurable: true,
     get: () => userAgent,
   });
-  await setupHandlerMock();
-  await new Promise((resolve) => setTimeout(resolve, 10));
 };
 
-const cleanupHandlerMock = (): void => {
-  cleanupDocListeners();
+interface HandlerSetupOptions {
+  confirmResult?: boolean;
+  deferOptionLoad?: boolean;
+  initialNextMenuSkip?: { nextMenuSkip: boolean } | undefined;
+  options?: Record<string, unknown>;
+  reloadPage?: jest.Mock;
+  sendMessageImpl?: jest.Mock;
+  userAgent?: string;
+}
+
+interface HandlerSetupResult {
+  confirmMock: jest.Mock;
+  sendMessage: jest.Mock;
+}
+
+let activeHandler: ContentHandlerInstance | null = null;
+let mockTime = 10000;
+
+const setupHandler = async (config: HandlerSetupOptions = {}): Promise<HandlerSetupResult> => {
+  activeHandler?.dispose();
+  activeHandler = null;
+  mockTime += 2000;
+  jest.spyOn(Date, 'now').mockReturnValue(mockTime);
+  setUserAgent(config.userAgent ?? WINDOWS_UA);
+  document.body.innerHTML =
+    '<div><a id="testLink" href="https://example.com/test"><span>Click</span></a></div>';
+
+  jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    beginPath: jest.fn(),
+    clearRect: jest.fn(),
+    fillStyle: '',
+    fillText: jest.fn(),
+    lineTo: jest.fn(),
+    lineWidth: 0,
+    moveTo: jest.fn(),
+    stroke: jest.fn(),
+    strokeStyle: '',
+  } as unknown as CanvasRenderingContext2D);
+
+  const sendMessage =
+    config.sendMessageImpl ??
+    jest.fn((_param, callback) => {
+      callback?.(
+        'initialNextMenuSkip' in config ? config.initialNextMenuSkip : {nextMenuSkip: false},
+      );
+    });
+
+  globalThis.chrome = {
+    runtime: {sendMessage},
+    storage: {
+      local: {
+        get: jest.fn((_key, cb) => {
+          if (config.deferOptionLoad) {
+            return;
+          }
+          cb({options: JSON.stringify(config.options ?? {enabled: true, trail_on: true})});
+        }),
+      },
+    },
+  } as unknown as typeof chrome;
+
+  const confirmMock = jest.fn().mockReturnValue(config.confirmResult ?? true);
+  window.confirm = confirmMock;
+  activeHandler = initContentHandler(
+    config.reloadPage ? {reloadPage: config.reloadPage} : undefined,
+  );
+  await flushAsync();
+  return {confirmMock, sendMessage};
+};
+
+const cleanupHandler = (): void => {
+  activeHandler?.dispose();
+  activeHandler = null;
+  jest.useRealTimers();
   jest.restoreAllMocks();
 };
 
-const dispatchRightMouseDown = (): void => {
-  const link = document.getElementById('testLink')!;
-  const event = createTrustedMouseEvent('mousedown', {
-    bubbles: true,
-    button: 2,
-    buttons: 2,
-    clientX: 100,
-    clientY: 100,
-  });
-  Object.defineProperty(event, 'pageX', { value: 100 });
-  Object.defineProperty(event, 'pageY', { value: 100 });
-  Object.defineProperty(event, 'target', { value: link });
-  document.dispatchEvent(event);
-};
-
-const dispatchRightMouseMove = (): void => {
-  const event = createTrustedMouseEvent('mousemove', {
-    bubbles: true,
-    button: 2,
-    buttons: 2,
-    clientX: 200,
-    clientY: 100,
-  });
-  Object.defineProperty(event, 'pageX', { value: 200 });
-  Object.defineProperty(event, 'pageY', { value: 100 });
-  document.dispatchEvent(event);
-};
-
-const dispatchRightMouseUp = (): void => {
-  document.dispatchEvent(createTrustedMouseEvent('mouseup', {
-    bubbles: true,
-    button: 2,
-    buttons: 0,
-  }));
-};
-
-const dispatchContextmenu = (): MouseEvent => {
-  const event = createTrustedMouseEvent('contextmenu', {
-    bubbles: true,
-    cancelable: true,
-  });
+const dispatchMouse = (
+  type: 'mousedown' | 'mousemove' | 'mouseup',
+  pageX: number,
+  pageY: number,
+  init: MouseEventInit = {},
+  target?: Element,
+): MouseEvent => {
+  const event = markTrusted(
+    new MouseEvent(type, {bubbles: true, button: 2, buttons: type === 'mouseup' ? 0 : 2, ...init}),
+  );
+  Object.defineProperty(event, 'pageX', {value: pageX});
+  Object.defineProperty(event, 'pageY', {value: pageY});
+  if (target) {
+    Object.defineProperty(event, 'target', {value: target});
+  }
   document.dispatchEvent(event);
   return event;
 };
 
-describe('handler.ts - Linux contextmenu handling', () => {
-  afterEach(() => {
-    cleanupHandlerMock();
+const dispatchContextmenu = (trusted = true): MouseEvent => {
+  const base = new MouseEvent('contextmenu', {bubbles: true, cancelable: true});
+  const event = trusted ? markTrusted(base) : base;
+  document.dispatchEvent(event);
+  return event;
+};
+
+const dispatchKey = (type: 'keydown' | 'keyup', key: string, trusted = true, repeat = false) => {
+  const base = new KeyboardEvent(type, {bubbles: true, key, repeat});
+  document.dispatchEvent(trusted ? markTrusted(base) : base);
+};
+
+describe('handler.ts entrypoint', () => {
+  afterEach(cleanupHandler);
+
+  it('should call initContentHandler on module import', async () => {
+    jest.resetModules();
+    const freshModule = await import('./content_handler');
+    const spy = jest.spyOn(freshModule, 'initContentHandler').mockReturnValue({dispose: jest.fn()});
+    await import('./handler');
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(contentHandlerModule.initContentHandler).toBeDefined();
+  });
+});
+
+describe('content_handler - keyboard, focus, and Ctrl suppression', () => {
+  afterEach(cleanupHandler);
+
+  it('should ignore untrusted focus, keydown, and keyup events', async () => {
+    await setupHandler();
+    const storageGet = chrome.storage.local.get as jest.Mock;
+    storageGet.mockClear();
+
+    window.dispatchEvent(new FocusEvent('focus', {bubbles: true}));
+    dispatchKey('keydown', 'Control', false);
+    dispatchKey('keyup', 'Control', false);
+    await flushAsync();
+
+    expect(storageGet).not.toHaveBeenCalled();
+
+    const link = document.getElementById('testLink')!;
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    expect(document.getElementById('gestureTrailCanvas')).not.toBeNull();
+  });
+
+  it('should suppress gesture while Ctrl is pressed and resume after keyup', async () => {
+    await setupHandler();
+    const link = document.getElementById('testLink')!;
+
+    dispatchKey('keydown', 'Control', true, false);
+    dispatchKey('keydown', 'Control', true, true);
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    expect(document.getElementById('gestureTrailCanvas')).toBeNull();
+
+    dispatchKey('keyup', 'Control', true);
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    expect(document.getElementById('gestureTrailCanvas')).not.toBeNull();
+  });
+
+  it('should reset keyboard/gesture and reload options on trusted focus', async () => {
+    await setupHandler();
+    const storageGet = chrome.storage.local.get as jest.Mock;
+    storageGet.mockClear();
+    mockTime += 2000;
+    jest.spyOn(Date, 'now').mockReturnValue(mockTime);
+
+    dispatchKey('keydown', 'Control', true);
+    window.dispatchEvent(markTrusted(new FocusEvent('focus', {bubbles: true})));
+    await flushAsync();
+
+    expect(storageGet).toHaveBeenCalledTimes(1);
+    const link = document.getElementById('testLink')!;
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    expect(document.getElementById('gestureTrailCanvas')).not.toBeNull();
+  });
+});
+
+describe('content_handler - versionUp and sendMessage errors', () => {
+  afterEach(cleanupHandler);
+
+  it('should confirm reload once on context invalidated and disable extension', async () => {
+    const reloadPage = jest.fn();
+    let shouldThrow = false;
+    const sendMessage = jest.fn((_param, cb) => {
+      if (shouldThrow) {
+        throw new Error('Extension context invalidated.');
+      }
+      cb?.({nextMenuSkip: false});
+    });
+    const {confirmMock} = await setupHandler({reloadPage, sendMessageImpl: sendMessage});
+
+    shouldThrow = true;
+    const link = document.getElementById('testLink')!;
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 100, 200);
+    dispatchMouse('mouseup', 100, 200);
+
+    expect(confirmMock).toHaveBeenCalledTimes(1);
+    expect(reloadPage).toHaveBeenCalledTimes(1);
+    expect(dispatchContextmenu().defaultPrevented).toBe(false);
+  });
+
+  it('should not reload when confirm is declined and still disable events', async () => {
+    const reloadPage = jest.fn();
+    const sendMessage = jest.fn(() => {
+      throw new Error('Extension context invalidated.');
+    });
+    const {confirmMock} = await setupHandler({
+      confirmResult: false,
+      reloadPage,
+      sendMessageImpl: sendMessage,
+    });
+
+    expect(confirmMock).toHaveBeenCalledTimes(1);
+    expect(reloadPage).not.toHaveBeenCalled();
+    expect(dispatchContextmenu().defaultPrevented).toBe(false);
+  });
+
+  it('should log unexpected sendMessage errors without prompting confirm', async () => {
+    const error = new Error('unexpected error');
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation();
+    const {confirmMock} = await setupHandler({
+      sendMessageImpl: jest.fn(() => {
+        throw error;
+      }),
+    });
+
+    expect(confirmMock).not.toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalledWith(error);
+  });
+});
+
+describe('content_handler - disabled state and event guards', () => {
+  afterEach(cleanupHandler);
+
+  it('should ignore all mouse and contextmenu events when extension is disabled', async () => {
+    const {sendMessage} = await setupHandler({options: {enabled: false}});
+    sendMessage.mockClear();
+    const link = document.getElementById('testLink')!;
+
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    dispatchMouse('mouseup', 200, 100);
+    const ctx = dispatchContextmenu();
+
+    expect(document.getElementById('gestureTrailCanvas')).toBeNull();
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(ctx.defaultPrevented).toBe(false);
+  });
+
+  it('should ignore untrusted events, non-right clicks, and unpressed moves', async () => {
+    const {sendMessage} = await setupHandler();
+    sendMessage.mockClear();
+    const link = document.getElementById('testLink')!;
+
+    document.dispatchEvent(new MouseEvent('mousedown', {bubbles: true, button: 2}));
+    document.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, buttons: 2}));
+    document.dispatchEvent(new MouseEvent('mouseup', {bubbles: true, button: 2}));
+    expect(dispatchContextmenu(false).defaultPrevented).toBe(false);
+
+    dispatchMouse('mousedown', 100, 100, {button: 0, buttons: 1}, link);
+    dispatchMouse('mousedown', 100, 100, {button: 99, buttons: 0}, link);
+    dispatchMouse('mousemove', 200, 100, {buttons: 0});
+    dispatchMouse('mouseup', 200, 100, {button: 99});
+
+    expect(document.getElementById('gestureTrailCanvas')).toBeNull();
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe('content_handler - drawing options', () => {
+  afterEach(cleanupHandler);
+
+  it('should respect trail_on and text options and avoid duplicate infoDiv append', async () => {
+    await setupHandler({options: {action_text_on: false, command_text_on: false, trail_on: false}});
+    const link = document.getElementById('testLink')!;
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    expect(document.getElementById('gestureTrailCanvas')).toBeNull();
+    expect(document.getElementById('infoDiv')).toBeNull();
+    dispatchMouse('mouseup', 200, 100);
+
+    await setupHandler({options: {action_text_on: true, command_text_on: true, trail_on: true}});
+    const appendSpy = jest.spyOn(document.body, 'appendChild');
+    const link2 = document.getElementById('testLink')!;
+    dispatchMouse('mousedown', 100, 100, {}, link2);
+    dispatchMouse('mousedown', 150, 100, {}, link2);
+    dispatchMouse('mousemove', 152, 100);
+    dispatchMouse('mousemove', 200, 100);
+    dispatchMouse('mousemove', 200, 200);
+
+    const infoAppends = appendSpy.mock.calls.filter(([n]) => (n as HTMLElement).id === 'infoDiv');
+    expect(infoAppends).toHaveLength(1);
+    dispatchMouse('mouseup', 200, 200);
+    expect(document.getElementById('gestureTrailCanvas')).toBeNull();
+    expect(document.getElementById('infoDiv')).toBeNull();
+  });
+});
+
+describe('content_handler - action dispatch', () => {
+  afterEach(cleanupHandler);
+
+  it('should execute content action locally without sending executeAction', async () => {
+    const forwardSpy = jest.spyOn(window.history, 'forward').mockImplementation();
+    const {sendMessage} = await setupHandler();
+    sendMessage.mockClear();
+    const link = document.getElementById('testLink')!;
+
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    dispatchMouse('mouseup', 200, 100);
+
+    expect(forwardSpy).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith({msg: 'nextMenuSkipOn'}, expect.any(Function));
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({msg: 'executeAction'}),
+      expect.any(Function),
+    );
   });
 
   it(
-    'should suppress contextmenu before mouseup and continue gesture in Linux Chrome',
+    'should send executeAction for background actions and skip unregistered commands',
     async () => {
-      await setupHandlerWithUserAgent(LINUX_UA);
+      const {sendMessage} = await setupHandler({options: {gesture_new_tab: 'D', trail_on: true}});
+      sendMessage.mockClear();
+      const link = document.getElementById('testLink')!;
 
-      dispatchRightMouseDown();
-      const contextmenu = dispatchContextmenu();
-      expect(contextmenu.defaultPrevented).toBe(true);
+      dispatchMouse('mousedown', 100, 100, {}, link);
+      dispatchMouse('mousemove', 100, 200);
+      dispatchMouse('mouseup', 100, 200);
+      expect(sendMessage).toHaveBeenCalledWith(
+        {event: 'new_tab', href: 'https://example.com/test', msg: 'executeAction'},
+        expect.any(Function),
+      );
 
-      dispatchRightMouseMove();
-      dispatchRightMouseUp();
-
-      expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        { msg: 'nextMenuSkipOn' },
+      sendMessage.mockClear();
+      dispatchMouse('mousedown', 100, 100, {}, link);
+      dispatchMouse('mousemove', 200, 100);
+      dispatchMouse('mousemove', 200, 200);
+      dispatchMouse('mousemove', 100, 200);
+      dispatchMouse('mousemove', 100, 100);
+      dispatchMouse('mousemove', 200, 100);
+      dispatchMouse('mouseup', 200, 100);
+      expect(sendMessage).toHaveBeenCalledWith({msg: 'nextMenuSkipOn'}, expect.any(Function));
+      expect(sendMessage).not.toHaveBeenCalledWith(
+        expect.objectContaining({msg: 'executeAction'}),
         expect.any(Function),
       );
     },
   );
-
-  it('should handle double click contextmenu in Linux environment', async () => {
-    await setupHandlerWithUserAgent(LINUX_UA);
-
-    const firstContextmenu = dispatchContextmenu();
-    expect(firstContextmenu.defaultPrevented).toBe(true);
-
-    const secondContextmenu = dispatchContextmenu();
-    expect(secondContextmenu.defaultPrevented).toBe(false);
-  });
 });
 
-describe('handler.ts - Windows contextmenu handling', () => {
-  afterEach(cleanupHandlerMock);
+describe('content_handler - OS contextmenu and initial nextMenuSkip', () => {
+  afterEach(cleanupHandler);
 
-  it('should allow contextmenu on single click in Windows environment', async () => {
-    await setupHandlerWithUserAgent(WINDOWS_UA);
+  it('should honor initial nextMenuSkip=true and tolerate undefined response', async () => {
+    await setupHandler({initialNextMenuSkip: {nextMenuSkip: true}, userAgent: WINDOWS_UA});
+    expect(dispatchContextmenu().defaultPrevented).toBe(true);
+    expect(dispatchContextmenu().defaultPrevented).toBe(false);
 
-    const contextmenu = dispatchContextmenu();
-    expect(contextmenu.defaultPrevented).toBe(false);
+    await setupHandler({initialNextMenuSkip: undefined, userAgent: WINDOWS_UA});
+    expect(dispatchContextmenu().defaultPrevented).toBe(false);
   });
 
-  it('should suppress contextmenu after mouseup for a Windows gesture', async () => {
-    await setupHandlerWithUserAgent(WINDOWS_UA);
+  it('should suppress contextmenu after gesture on Windows', async () => {
+    const {sendMessage} = await setupHandler({userAgent: WINDOWS_UA});
+    const link = document.getElementById('testLink')!;
 
-    dispatchRightMouseDown();
-    dispatchRightMouseMove();
-    dispatchRightMouseUp();
-    const contextmenu = dispatchContextmenu();
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    dispatchMouse('mouseup', 200, 100);
 
-    expect(contextmenu.defaultPrevented).toBe(true);
-    expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
-      { msg: 'nextMenuSkipOn' },
-      expect.any(Function),
-    );
-  });
-});
-
-describe('handler.ts - macOS contextmenu handling', () => {
-  afterEach(cleanupHandlerMock);
-
-  it('should handle double click contextmenu in macOS environment', async () => {
-    await setupHandlerWithUserAgent(MAC_UA);
-
-    const firstContextmenu = dispatchContextmenu();
-    expect(firstContextmenu.defaultPrevented).toBe(true);
-
-    const secondContextmenu = dispatchContextmenu();
-    expect(secondContextmenu.defaultPrevented).toBe(false);
-  });
-});
-
-describe('handler.ts - null safety and infoDiv append guard', () => {
-  afterEach(cleanupHandlerMock);
-
-  it('should handle undefined initial nextMenuSkip response without throwing', async () => {
-    mockTime += 2000;
-    jest.spyOn(Date, 'now').mockReturnValue(mockTime);
-    await setupHandlerMock();
-    (chrome.runtime.sendMessage as jest.Mock).mockImplementation((_p, cb) => cb?.(undefined));
-
-    jest.resetModules();
-    cleanupDocListeners();
-    await import('./handler');
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(dispatchContextmenu().defaultPrevented).toBe(true);
+    expect(sendMessage).toHaveBeenCalledWith({msg: 'nextMenuSkipOn'}, expect.any(Function));
   });
 
-  it('should not append infoDiv redundantly across mousemove events', async () => {
-    await setupHandlerWithUserAgent(WINDOWS_UA);
-    const appendSpy = jest.spyOn(document.body, 'appendChild');
+  it('should suppress first contextmenu and allow double click on Linux and macOS', async () => {
+    await setupHandler({userAgent: LINUX_UA});
+    const link = document.getElementById('testLink')!;
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    expect(dispatchContextmenu().defaultPrevented).toBe(true);
+    expect(dispatchContextmenu().defaultPrevented).toBe(false);
 
-    dispatchRightMouseDown();
-    dispatchRightMouseMove();
-    const infoAppendsAfterFirst = appendSpy.mock.calls.filter(
-      ([node]) => (node as HTMLElement).id === 'infoDiv',
-    ).length;
+    await setupHandler({userAgent: MAC_UA});
+    expect(dispatchContextmenu().defaultPrevented).toBe(true);
+    expect(dispatchContextmenu().defaultPrevented).toBe(false);
+  });
 
-    const move2 = createTrustedMouseEvent('mousemove', {
-      bubbles: true,
-      button: 2,
-      buttons: 2,
-      clientX: 200,
-      clientY: 200,
-    });
-    Object.defineProperty(move2, 'pageX', { value: 200 });
-    Object.defineProperty(move2, 'pageY', { value: 200 });
-    document.dispatchEvent(move2);
+  it('should expire Linux contextmenu timer after 500ms', async () => {
+    jest.useFakeTimers();
+    await setupHandler({userAgent: LINUX_UA});
 
-    const infoAppendsAfterSecond = appendSpy.mock.calls.filter(
-      ([node]) => (node as HTMLElement).id === 'infoDiv',
-    ).length;
-
-    expect(infoAppendsAfterFirst).toBe(1);
-    expect(infoAppendsAfterSecond).toBe(1);
+    expect(dispatchContextmenu().defaultPrevented).toBe(true);
+    jest.advanceTimersByTime(500);
+    expect(dispatchContextmenu().defaultPrevented).toBe(true);
   });
 });
