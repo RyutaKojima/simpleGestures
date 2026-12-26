@@ -7,6 +7,8 @@ updates:
       day: "monday"
       time: "08:00"
       timezone: "Asia/Tokyo"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
     labels:
       - "dependencies"
@@ -41,6 +43,8 @@ updates:
       day: "monday"
       time: "08:00"
       timezone: "Asia/Tokyo"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     labels:
       - "dependencies"

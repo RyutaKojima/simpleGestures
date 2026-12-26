@@ -35,6 +35,7 @@ jobs:
     - run: pnpm spell-check
     - run: pnpm eslint
     - run: pnpm stylelint
+    - run: pnpm audit --audit-level=high
     - run: pnpm test:coverage
     - name: Generate coverage report
       if: always() && hashFiles('coverage/coverage-summary.json') != ''
