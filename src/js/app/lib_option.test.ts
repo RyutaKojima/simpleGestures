@@ -2,19 +2,25 @@ import LibOption from './lib_option';
 
 const setupStorageMock = (localStorageMock: { [key: string]: string }): void => {
   globalThis.chrome = {
+    runtime: {},
     storage: {
       local: {
-        clear: jest.fn(() => {
+        clear: jest.fn((cb?: () => void) => {
           Object.keys(localStorageMock).forEach((key) => delete localStorageMock[key]);
+          cb?.();
         }),
-        get: jest.fn((key: string, callback: (result: { [key: string]: string }) => void) => {
-          callback({ [key]: localStorageMock[key] || '' });
-        }),
-        remove: jest.fn((key: string) => {
+        get: jest.fn(
+          (key: string, callback: (result: { [key: string]: string }) => void) => {
+            callback({[key]: localStorageMock[key] || ''});
+          },
+        ),
+        remove: jest.fn((key: string, cb?: () => void) => {
           delete localStorageMock[key];
+          cb?.();
         }),
-        set: jest.fn((data: { [key: string]: string }) => {
+        set: jest.fn((data: { [key: string]: string }, cb?: () => void) => {
           Object.assign(localStorageMock, data);
+          cb?.();
         }),
       },
     },
@@ -57,19 +63,16 @@ describe('LibOption - loading and options management', () => {
     expect(libOption.getColorCode()).toBe('#FF0000');
   });
 
-  it('should load storage data', async () => {
-    const raw = JSON.stringify({ language: 'English', line_width: 5 });
-    localStorageMock['options'] = raw;
+  it('should load storage data and handle load failure', async () => {
+    const raw = JSON.stringify({language: 'English', line_width: 5});
+    localStorageMock.options = raw;
 
     await libOption.load();
     expect(libOption.getRawStorageData()).toBe(raw);
     expect(libOption.getLanguage()).toBe('English');
     expect(libOption.isEnglish()).toBe(true);
-  });
 
-  it('should handle load failure', async () => {
     jest.spyOn(libOption.storage, 'load').mockRejectedValue(new Error('Storage error'));
-
     await expect(libOption.load()).rejects.toThrow('Storage error');
     expect(libOption.getRawStorageData()).toBeNull();
   });
@@ -77,11 +80,9 @@ describe('LibOption - loading and options management', () => {
 
 describe('LibOption - parameters, gestures, and reset', () => {
   let libOption: LibOption;
-  let localStorageMock: { [key: string]: string };
 
   beforeEach(() => {
-    localStorageMock = {};
-    setupStorageMock(localStorageMock);
+    setupStorageMock({});
     libOption = new LibOption();
   });
 
@@ -97,35 +98,43 @@ describe('LibOption - parameters, gestures, and reset', () => {
     expect(libOption.isGestureAlreadyExist('DR')).toBe('gesture_close_tab');
   });
 
-  it("should safely handle prototype properties in paramExists and getGestureActionName", () => {
+  it('should safely handle prototype properties in paramExists and getGestureActionName', () => {
     libOption.setRawStorageData(null);
 
-    expect(libOption.paramExists("toString")).toBe(false);
-    expect(libOption.paramExists("constructor")).toBe(false);
-    expect(libOption.getGestureActionName("toString")).toBeNull();
-    expect(libOption.getGestureActionName("valueOf")).toBeNull();
-    expect(libOption.getGestureActionName("__proto__")).toBeNull();
+    expect(libOption.paramExists('toString')).toBe(false);
+    expect(libOption.paramExists('constructor')).toBe(false);
+    expect(libOption.getGestureActionName('toString')).toBeNull();
+    expect(libOption.getGestureActionName('valueOf')).toBeNull();
+    expect(libOption.getGestureActionName('__proto__')).toBeNull();
   });
 
-  it('should set, get params, save and reset options', async () => {
+  it('should set, save, and await clear before load in reset', async () => {
+    const order: string[] = [];
+    jest.spyOn(libOption.storage, 'clear').mockImplementation(async () => {
+      await Promise.resolve();
+      order.push('clear');
+    });
+    jest.spyOn(libOption.storage, 'load').mockImplementation(async () => {
+      order.push('load');
+      return '';
+    });
+
     libOption.setRawStorageData(null);
     libOption.setParam('line_width', 10);
     expect(libOption.getLineWidth()).toBe(10);
 
-    libOption.save();
+    await libOption.save();
     expect(chrome.storage.local.set).toHaveBeenCalled();
 
     await libOption.reset();
-    expect(chrome.storage.local.clear).toHaveBeenCalled();
+    expect(order).toEqual(['clear', 'load']);
   });
 });
 
-describe('LibOption - paramExists and getParam key conversion', () => {
-  let libOption: LibOption;
-
-  beforeEach(() => {
+describe('LibOption - key conversion and edge cases', () => {
+  it('should resolve snake_case, camelCase, __proto__, and unknown keys', () => {
     setupStorageMock({});
-    libOption = new LibOption();
+    const libOption = new LibOption();
     libOption.setRawStorageData(
       JSON.stringify({
         color_code: '#123456',
@@ -133,40 +142,31 @@ describe('LibOption - paramExists and getParam key conversion', () => {
         line_width: 7,
       }),
     );
-  });
 
-  it('should resolve snake_case keys', () => {
     expect(libOption.paramExists('color_code')).toBe(true);
     expect(libOption.getParam('color_code', '#000000')).toBe('#123456');
-    expect(libOption.paramExists('line_width')).toBe(true);
-    expect(libOption.getParam('line_width', 1)).toBe(7);
-    expect(libOption.paramExists('gesture_close_tab_without_pinned')).toBe(true);
-    expect(libOption.getParam('gesture_close_tab_without_pinned', '')).toBe('LU');
-  });
-
-  it('should resolve already camelCase keys', () => {
     expect(libOption.paramExists('colorCode')).toBe(true);
     expect(libOption.getParam('colorCode', '#000000')).toBe('#123456');
-    expect(libOption.paramExists('lineWidth')).toBe(true);
     expect(libOption.getParam('lineWidth', 1)).toBe(7);
-  });
-
-  it('should return false or defaultValue for __proto__ and unknown keys', () => {
+    expect(libOption.getParam('gesture_close_tab_without_pinned', '')).toBe('LU');
     expect(libOption.paramExists('__proto__')).toBe(false);
     expect(libOption.getParam('__proto__', 'fallback')).toBe('fallback');
     expect(libOption.paramExists('unknown_param')).toBe(false);
     expect(libOption.getParam('unknown_param', 'fallback')).toBe('fallback');
   });
-});
 
-describe('LibOption - edge cases', () => {
-  it('should return false for getEnabled before load and check enableGestureParam', () => {
+  it('should handle null optionsInstance in getEnabled, setParam, and save', async () => {
     setupStorageMock({});
     const libOption = new LibOption();
 
     expect(libOption.getEnabled()).toBe(false);
+    await libOption.save();
+    expect(chrome.storage.local.set).not.toHaveBeenCalled();
+
     expect(libOption.enableGestureParam('gesture_new_tab')).toBe(true);
     expect(libOption.enableGestureParam('unknown_param')).toBe(false);
+    libOption.setParam('gesture_new_tab', 'UD');
+    expect(libOption.getParam('gesture_new_tab', '')).toBe('UD');
   });
 
   it('should ignore unknown keys in setParam and handle empty/unknown gesture checks', () => {

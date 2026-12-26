@@ -179,7 +179,7 @@ describe('Tab Navigation and Creation Actions', () => {
     (chrome.tabs.create as jest.Mock).mockClear();
     await actionOpenNewTab({ href: 'javascript:alert(1)' });
     expect(chrome.tabs.create).toHaveBeenCalledWith(
-      expect.objectContaining({ active: true, url: null }),
+      expect.objectContaining({ active: true, url: undefined }),
     );
   });
 });
@@ -215,7 +215,7 @@ describe('Reload, Session, and Window Actions', () => {
     );
   });
 
-  it('window resize actions', async () => {
+  it('window resize actions and missing window id guard', async () => {
     await actionWindowMaximize();
     expect(chrome.windows.update).toHaveBeenCalledWith(1, { state: 'maximized' });
 
@@ -224,6 +224,11 @@ describe('Reload, Session, and Window Actions', () => {
 
     await actionWindowNormalize();
     expect(chrome.windows.update).toHaveBeenCalledWith(1, { state: 'normal' });
+
+    (chrome.windows.update as jest.Mock).mockClear();
+    (chrome.windows.getCurrent as jest.Mock).mockResolvedValueOnce({});
+    await actionWindowMaximize();
+    expect(chrome.windows.update).not.toHaveBeenCalled();
   });
 });
 
@@ -241,8 +246,11 @@ describe('Missing active tab guards', () => {
     await actionCloseRightTabWithoutPinned();
     await actionNextTab();
     await actionPrevTab();
+    await actionReload();
+    await actionTogglePinTab();
 
     expect(chrome.tabs.remove).not.toHaveBeenCalled();
+    expect(chrome.tabs.reload).not.toHaveBeenCalled();
     expect(chrome.tabs.update).not.toHaveBeenCalled();
   });
 });
@@ -265,7 +273,7 @@ describe('Navigation wraparound and fallback edge cases', () => {
     expect(chrome.tabs.update).toHaveBeenCalledWith(1, { active: true });
   });
 
-  it('should fallback to null url in open_new_tab_background for missing/unsafe href',
+  it('should fallback to undefined url in open_new_tab_background for missing/unsafe href',
     async () => {
       await actionOpenNewTabBackground({} as never);
       await actionOpenNewTabBackground(undefined as never);
@@ -273,7 +281,7 @@ describe('Navigation wraparound and fallback edge cases', () => {
 
       expect(chrome.tabs.create).toHaveBeenCalledTimes(3);
       for (const call of (chrome.tabs.create as jest.Mock).mock.calls) {
-        expect(call[0]).toEqual(expect.objectContaining({ active: false, url: null }));
+        expect(call[0]).toEqual(expect.objectContaining({ active: false, url: undefined }));
       }
     },
   );

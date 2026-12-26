@@ -278,6 +278,31 @@ describe('content_handler - versionUp and sendMessage errors', () => {
   });
 });
 
+describe('content_handler - chrome.runtime.lastError', () => {
+  afterEach(cleanupHandler);
+
+  it('should handle chrome.runtime.lastError for invalidated and unexpected errors', async () => {
+    const reloadPage = jest.fn();
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation();
+    const sendInvalidated = jest.fn((_p, cb: (r?: unknown) => void) => {
+      (chrome.runtime as unknown as {lastError?: {message?: string}}).lastError = {
+        message: 'Extension context invalidated.',
+      };
+      cb(undefined);
+    });
+    const {confirmMock} = await setupHandler({reloadPage, sendMessageImpl: sendInvalidated});
+    expect(confirmMock).toHaveBeenCalledTimes(1);
+    expect(reloadPage).toHaveBeenCalledTimes(1);
+
+    const sendOther = jest.fn((_p, cb: (r?: unknown) => void) => {
+      (chrome.runtime as unknown as {lastError?: {message?: string}}).lastError = {};
+      cb(undefined);
+    });
+    await setupHandler({sendMessageImpl: sendOther});
+    expect(errorSpy).toHaveBeenCalled();
+  });
+});
+
 describe('content_handler - disabled state and event guards', () => {
   afterEach(cleanupHandler);
 
