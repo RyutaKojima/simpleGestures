@@ -1,3 +1,4 @@
+import {isSafeUrl} from '../url';
 import actionBrowserRestart from './Action/browser_restart';
 import actionCloseActiveTab from './Action/close_active_tab';
 import actionCloseActiveTabWithoutPinned from './Action/close_active_tab_without_pinned';
@@ -22,23 +23,7 @@ import actionWindowMaximize from './Action/window_maximize';
 import actionWindowMinimize from './Action/window_minimize';
 import actionWindowNormalize from './Action/window_normalize';
 
-/**
- * Restrict extracted/passed URLs to safe protocols (http: and https:)
- * to prevent executing unsafe URI schemes.
- */
-export const isSafeUrl = (
-  url: null | string,
-): boolean => {
-  if (typeof url !== 'string' || !url) {
-    return false;
-  }
-  try {
-    const parsedUrl = new URL(url);
-    return parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:';
-  } catch {
-    return false;
-  }
-};
+export {isSafeUrl};
 
 /**
  * 各マウスジェスチャの処理

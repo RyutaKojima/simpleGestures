@@ -25,14 +25,21 @@ describe('ContentScripts - initialization and options', () => {
     expect(contentScripts.actionNameDiv).not.toBeNull();
   });
 
-  it('should load options and observe threshold', async () => {
+  it('should load options and observe threshold without extending skipped window', async () => {
     jest.spyOn(contentScripts.option, 'load').mockResolvedValue();
+    const nowSpy = jest.spyOn(Date, 'now');
 
+    nowSpy.mockReturnValue(2000);
     await contentScripts.loadOption();
     expect(contentScripts.option.load).toHaveBeenCalledTimes(1);
 
+    nowSpy.mockReturnValue(2500);
     await contentScripts.loadOption();
     expect(contentScripts.option.load).toHaveBeenCalledTimes(1);
+
+    nowSpy.mockReturnValue(3100);
+    await contentScripts.loadOption();
+    expect(contentScripts.option.load).toHaveBeenCalledTimes(2);
   });
 });
 

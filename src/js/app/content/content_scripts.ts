@@ -31,14 +31,15 @@ class ContentScripts {
    * Load option values.
    */
   async loadOption(): Promise<void> {
-    const Threshold = (1000);
-    const elapseMillisecond = Date.now() - this.latestOptionLoadedAt;
-
-    this.latestOptionLoadedAt = Date.now();
+    const Threshold = 1000;
+    const now = Date.now();
+    const elapseMillisecond = now - this.latestOptionLoadedAt;
 
     if (elapseMillisecond < Threshold) {
       return;
     }
+
+    this.latestOptionLoadedAt = now;
 
     await this.option.load();
 

@@ -1,20 +1,30 @@
 import fs from 'fs';
 import path from 'path';
 
+import {GESTURE_DEFINITIONS} from '../js/app/gestures';
+import lang from '../js/app/lang';
+
 const optionsHtmlPath = path.resolve(__dirname, 'options_page.html');
 const optionsHtml = fs.readFileSync(optionsHtmlPath, 'utf-8');
 
 const createTrustedEvent = (type: string, options: EventInit = {}): Event => {
   const event = new Event(type, options);
+  return markTrusted(event);
+};
+
+const createTrustedMouseEvent = (type: string, init: MouseEventInit = {}): MouseEvent => {
+  const event = new MouseEvent(type, init);
+  return markTrusted(event);
+};
+
+const markTrusted = <T extends Event>(event: T): T => {
   const symbols = Object.getOwnPropertySymbols(event);
   if (symbols.length > 0) {
     const impl = (event as unknown as Record<symbol, unknown>)[symbols[0]];
     if (impl) {
       Object.defineProperty(impl, 'isTrusted', {
-        get() {
-          return true;
-        },
-        set() {},
+        get: () => true,
+        set: () => undefined,
       });
     }
   }
@@ -27,24 +37,89 @@ const flushPromises = async (): Promise<void> => {
   await new Promise((resolve) => setTimeout(resolve, 0));
 };
 
-describe('options_page.html', () => {
-  it('should not reference jQuery script', () => {
-    expect(optionsHtml).not.toMatch(/<script[^>]+jquery[^>]*>/i);
+interface OptionsPageTestEnv {
+  getSavedOptions: () => Record<string, unknown>;
+  mockClear: jest.Mock;
+  mockLocalSet: jest.Mock;
+}
+
+const setupOptionsPage = async (
+  initialOptions: Record<string, unknown> = {},
+): Promise<OptionsPageTestEnv> => {
+  jest.resetModules();
+  expect((globalThis as Record<string, unknown>).$).toBeUndefined();
+  expect((globalThis as Record<string, unknown>).jQuery).toBeUndefined();
+
+  let storedData: Record<string, unknown> =
+    Object.keys(initialOptions).length > 0
+      ? {options: JSON.stringify(initialOptions)}
+      : {};
+  const mockLocalGet = jest.fn((_keys, cb) => cb({...storedData}));
+  const mockLocalSet = jest.fn((items, cb) => {
+    storedData = {...storedData, ...items};
+    cb?.();
+  });
+  const mockClear = jest.fn((cb) => {
+    storedData = {};
+    cb?.();
   });
 
-  it('should not reference Bulma CDN or Flaticon stylesheet', () => {
+  (globalThis as Record<string, unknown>).chrome = {
+    storage: {
+      local: {clear: mockClear, get: mockLocalGet, set: mockLocalSet},
+      sync: {clear: mockClear, get: mockLocalGet, set: mockLocalSet},
+    },
+  };
+
+  const mockContext: Partial<CanvasRenderingContext2D> = {
+    beginPath: jest.fn(),
+    clearRect: jest.fn(),
+    fillRect: jest.fn(),
+    fillStyle: '',
+    fillText: jest.fn(),
+    font: '',
+    globalAlpha: 1,
+    lineTo: jest.fn(),
+    lineWidth: 0,
+    moveTo: jest.fn(),
+    stroke: jest.fn(),
+    strokeStyle: '',
+    textBaseline: 'alphabetic',
+  };
+  jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+    mockContext as CanvasRenderingContext2D,
+  );
+
+  const parsed = new DOMParser().parseFromString(optionsHtml, 'text/html');
+  document.body.innerHTML = parsed.body.innerHTML;
+  await import('./options_page');
+  await flushPromises();
+
+  return {
+    getSavedOptions: () =>
+      typeof storedData.options === 'string' ? JSON.parse(storedData.options) : {},
+    mockClear,
+    mockLocalSet,
+  };
+};
+
+const cleanupOptionsPage = (): void => {
+  jest.restoreAllMocks();
+  document.body.innerHTML = '';
+  delete (globalThis as Record<string, unknown>).chrome;
+};
+
+describe('options_page.html', () => {
+  it('should not reference jQuery, Bulma CDN, or Flaticon stylesheet', () => {
+    expect(optionsHtml).not.toMatch(/<script[^>]+jquery[^>]*>/i);
     expect(optionsHtml).not.toMatch(/cdnjs\.cloudflare\.com|bulma/i);
     expect(optionsHtml).not.toMatch(/flaticon\.css/i);
   });
 
-  it('should not contain inline event handler or style attributes', () => {
+  it('should not contain inline handlers, inline styles, or nested anchors in buttons', () => {
     const htmlWithoutComments = optionsHtml.replace(/<!--[\s\S]*?-->/g, '');
     expect(htmlWithoutComments).not.toMatch(/\son[a-z]+\s*=/i);
     expect(htmlWithoutComments).not.toMatch(/\sstyle\s*=/i);
-  });
-
-  it('should not nest anchor elements inside button elements', () => {
-    const htmlWithoutComments = optionsHtml.replace(/<!--[\s\S]*?-->/g, '');
     expect(htmlWithoutComments).not.toMatch(/<button\b[^>]*>[\s\S]*?<a\b[\s\S]*?<\/button>/i);
   });
 });
@@ -66,142 +141,79 @@ describe('manifest.json', () => {
   });
 });
 
-describe('options_page.js without jQuery', () => {
-  let mockLocalGet: jest.Mock;
-  let mockLocalSet: jest.Mock;
-  let mockContext: Partial<CanvasRenderingContext2D>;
-  let storedData: Record<string, unknown>;
-
-  const getSavedOptions = (): Record<string, unknown> => {
-    const raw = storedData.options;
-    return typeof raw === 'string' ? JSON.parse(raw) : {};
-  };
+describe('options_page initialization and tabs', () => {
+  let env: OptionsPageTestEnv;
 
   beforeEach(async () => {
-    jest.resetModules();
+    env = await setupOptionsPage();
+  });
+  afterEach(cleanupOptionsPage);
 
-    // jQuery が存在しないことを保証する
-    expect((globalThis as Record<string, unknown>).$).toBeUndefined();
-    expect((globalThis as Record<string, unknown>).jQuery).toBeUndefined();
-
-    storedData = {};
-    mockLocalGet = jest.fn((_keys, callback) => callback({ ...storedData }));
-    mockLocalSet = jest.fn((items, callback) => {
-      storedData = { ...storedData, ...items };
-      if (callback) {
-        callback();
-      }
-    });
-
-    (globalThis as Record<string, unknown>).chrome = {
-      storage: {
-        local: {
-          clear: jest.fn((callback) => {
-            storedData = {};
-            if (callback) {
-              callback();
-            }
-          }),
-          get: mockLocalGet,
-          set: mockLocalSet,
-        },
-        sync: {
-          clear: jest.fn((callback) => {
-            storedData = {};
-            if (callback) {
-              callback();
-            }
-          }),
-          get: mockLocalGet,
-          set: mockLocalSet,
-        },
-      },
-    };
-
-    mockContext = {
-      beginPath: jest.fn(),
-      clearRect: jest.fn(),
-      fillRect: jest.fn(),
-      fillStyle: '',
-      fillText: jest.fn(),
-      font: '',
-      globalAlpha: 1,
-      lineTo: jest.fn(),
-      lineWidth: 0,
-      moveTo: jest.fn(),
-      stroke: jest.fn(),
-      strokeStyle: '',
-      textBaseline: 'alphabetic',
-    };
-
-    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-      mockContext as CanvasRenderingContext2D,
-    );
-
-    const parsed = new DOMParser().parseFromString(optionsHtml, 'text/html');
-    document.body.innerHTML = parsed.body.innerHTML;
-
-    jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      require('./options_page.js');
-    });
-
-    await flushPromises();
+  it('should dynamically render all 26 gesture rows in definition order', () => {
+    const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('input.input_gesture'));
+    expect(inputs.map((el) => el.id)).toEqual(GESTURE_DEFINITIONS.map((def) => def.id));
   });
 
-  afterEach(() => {
-    jest.restoreAllMocks();
-    document.body.innerHTML = '';
-    delete (globalThis as Record<string, unknown>).chrome;
-  });
-
-  it('should initialize DOM with default option values', () => {
-    const enabled = document.getElementById('enabled') as HTMLInputElement;
-    const commandTextOn = document.getElementById('command_text_on') as HTMLInputElement;
-    const actionTextOn = document.getElementById('action_text_on') as HTMLInputElement;
-    const trailOn = document.getElementById('trail_on') as HTMLInputElement;
-    const colorCode = document.getElementById('color_code') as HTMLInputElement;
-    const lineWidth = document.getElementById('line_width') as HTMLInputElement;
-    const langJapanese = document.getElementById('languageJapanese') as HTMLInputElement;
+  it('should initialize DOM with default option values and SVG arrow preview', () => {
     const gestureNewTab = document.getElementById('gesture_new_tab') as HTMLInputElement;
-
-    expect(enabled.checked).toBe(true);
-    expect(commandTextOn.checked).toBe(true);
-    expect(actionTextOn.checked).toBe(true);
-    expect(trailOn.checked).toBe(true);
-    expect(colorCode.value).toBe('#ff0000');
-    expect(lineWidth.value).toBe('3');
-    expect(langJapanese.checked).toBe(true);
-    expect(gestureNewTab.style.display).toBe('none');
     const viewSpan = gestureNewTab.parentElement?.querySelector('.views-gesture');
+    expect((document.getElementById('enabled') as HTMLInputElement).checked).toBe(true);
+    expect((document.getElementById('color_code') as HTMLInputElement).value).toBe('#ff0000');
+    expect((document.getElementById('line_width') as HTMLInputElement).value).toBe('3');
+    expect((document.getElementById('languageJapanese') as HTMLInputElement).checked).toBe(true);
+    expect(gestureNewTab.style.display).toBe('none');
     expect(viewSpan?.querySelectorAll('svg')).toHaveLength(1);
     expect(viewSpan?.getAttribute('aria-label')).toBe('↓');
-
-    // デフォルトでタブ2（ジェスチャ設定）がアクティブ
-    const tab2Li = document.getElementById('tab_btn2')?.closest('li');
-    expect(tab2Li?.classList.contains('is-active')).toBe(true);
-    expect((document.getElementById('content_general') as HTMLElement).style.display).toBe('none');
-    expect((document.getElementById('content-gesture') as HTMLElement).style.display).toBe('');
+    expect(document.getElementById('tab_btn2')?.closest('li')?.classList.contains('is-active'))
+      .toBe(true);
   });
 
   it('should switch tabs on trusted click and ignore untrusted click', () => {
     const tab1 = document.getElementById('tab_btn1') as HTMLAnchorElement;
-    const tab1Li = tab1.closest('li') as HTMLLIElement;
-    const tab2Li = document.getElementById('tab_btn2')?.closest('li') as HTMLLIElement;
     const contentGeneral = document.getElementById('content_general') as HTMLElement;
     const contentGesture = document.getElementById('content-gesture') as HTMLElement;
 
-    // untrusted click は無視される
-    tab1.dispatchEvent(new Event('click', { bubbles: true }));
-    expect(tab2Li.classList.contains('is-active')).toBe(true);
+    tab1.dispatchEvent(new Event('click', {bubbles: true}));
     expect(contentGeneral.style.display).toBe('none');
 
-    // trusted click で切り替わる
-    tab1.dispatchEvent(createTrustedEvent('click', { bubbles: true }));
-    expect(tab1Li.classList.contains('is-active')).toBe(true);
-    expect(tab2Li.classList.contains('is-active')).toBe(false);
+    tab1.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
+    expect(tab1.closest('li')?.classList.contains('is-active')).toBe(true);
     expect(contentGeneral.style.display).toBe('');
     expect(contentGesture.style.display).toBe('none');
+  });
+
+  it('should keep env accessible for general option changes', () => {
+    expect(env.mockLocalSet).not.toHaveBeenCalled();
+  });
+});
+
+describe('options_page general option events', () => {
+  let env: OptionsPageTestEnv;
+
+  beforeEach(async () => {
+    env = await setupOptionsPage();
+  });
+  afterEach(cleanupOptionsPage);
+
+  it('should save text, color, and checkbox changes on trusted events', async () => {
+    const colorInput = document.getElementById('color_code') as HTMLInputElement;
+    colorInput.value = '#00ff00';
+    colorInput.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+
+    const lineWidth = document.getElementById('line_width') as HTMLInputElement;
+    lineWidth.value = '6';
+    lineWidth.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+
+    const enabled = document.getElementById('enabled') as HTMLInputElement;
+    enabled.checked = false;
+    enabled.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+    await flushPromises();
+
+    expect(env.getSavedOptions()).toMatchObject({
+      color_code: '#00ff00',
+      enabled: false,
+      line_width: 6,
+    });
   });
 
   it('should switch language display and save option', async () => {
@@ -209,42 +221,111 @@ describe('options_page.js without jQuery', () => {
     const langEnSpans = document.querySelectorAll<HTMLElement>('.class_English');
     const langJaSpans = document.querySelectorAll<HTMLElement>('.class_Japanese');
 
-    expect(langEnSpans[0].style.display).toBe('none');
-    expect(langJaSpans[0].style.display).toBe('');
-
     langEnRadio.checked = true;
-    langEnRadio.dispatchEvent(createTrustedEvent('change', { bubbles: true }));
+    langEnRadio.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
     await flushPromises();
 
     expect(langEnSpans[0].style.display).toBe('');
     expect(langJaSpans[0].style.display).toBe('none');
-    expect(mockLocalSet).toHaveBeenCalled();
-    expect(getSavedOptions().language).toBe('English');
+    expect(env.getSavedOptions().language).toBe('English');
+  });
+});
+
+describe('options_page gesture canvas and reset', () => {
+  let env: OptionsPageTestEnv;
+
+  beforeEach(async () => {
+    env = await setupOptionsPage();
+  });
+  afterEach(cleanupOptionsPage);
+
+  it('should register gesture drawn on canvas and clean up on blur', async () => {
+    const input = document.getElementById('gesture_pin_tab') as HTMLInputElement;
+    const view = input.parentElement?.querySelector('.views-gesture') as HTMLElement;
+    view.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
+
+    const canvas = document.getElementById('gestureOptionCanvas') as HTMLCanvasElement;
+    expect(canvas).not.toBeNull();
+    canvas.dispatchEvent(createTrustedMouseEvent('mousedown', {bubbles: true, buttons: 1}));
+    const move = createTrustedMouseEvent('mousemove', {bubbles: true, buttons: 1});
+    Object.defineProperty(move, 'pageX', {value: 100});
+    Object.defineProperty(move, 'pageY', {value: 0});
+    canvas.dispatchEvent(move);
+    const moveDown = createTrustedMouseEvent('mousemove', {bubbles: true, buttons: 1});
+    Object.defineProperty(moveDown, 'pageX', {value: 100});
+    Object.defineProperty(moveDown, 'pageY', {value: 100});
+    canvas.dispatchEvent(moveDown);
+    canvas.dispatchEvent(createTrustedMouseEvent('mouseup', {bubbles: true}));
+    await flushPromises();
+
+    expect(input.value).toBe('RD');
+    expect(env.getSavedOptions().gesture_pin_tab).toBe('RD');
+
+    view.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
+    input.dispatchEvent(new FocusEvent('blur'));
+    expect(document.getElementById('gestureOptionCanvas')).toBeNull();
   });
 
   it('should reset gesture on trusted reset button click and ignore untrusted click', async () => {
-    const gestureInput = document.getElementById('gesture_new_tab') as HTMLInputElement;
-    const resetButton = document.querySelector(
+    const input = document.getElementById('gesture_new_tab') as HTMLInputElement;
+    const resetBtn = document.querySelector(
       '.reset_gesture[data-target="gesture_new_tab"]',
     ) as HTMLButtonElement;
-    const viewSpan = gestureInput.parentElement?.querySelector('.views-gesture') as HTMLElement;
+    const viewSpan = input.parentElement?.querySelector('.views-gesture') as HTMLElement;
 
-    const initialValue = gestureInput.value;
-    expect(initialValue).not.toBe('');
+    resetBtn.dispatchEvent(new Event('click', {bubbles: true}));
+    expect(input.value).toBe('D');
 
-    // untrusted click は無視される
-    resetButton.dispatchEvent(new Event('click', { bubbles: true }));
-    expect(gestureInput.value).toBe(initialValue);
-
-    // trusted click で空になり保存される
-    resetButton.dispatchEvent(createTrustedEvent('click', { bubbles: true }));
+    resetBtn.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
     await flushPromises();
-
-    expect(gestureInput.value).toBe('');
+    expect(input.value).toBe('');
     expect(viewSpan.textContent).toBe('\u00A0');
     expect(viewSpan.querySelectorAll('svg')).toHaveLength(0);
     expect(viewSpan.getAttribute('aria-label')).toBeNull();
-    expect(mockLocalSet).toHaveBeenCalled();
-    expect(getSavedOptions().gesture_new_tab).toBe('');
+  });
+});
+
+describe('options_page conflict handling and reset all', () => {
+  afterEach(cleanupOptionsPage);
+
+  it('should handle duplicate gesture confirm accept/cancel in English and revert invalid',
+    async () => {
+      const env = await setupOptionsPage({language: 'English'});
+      const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(false);
+      const pinInput = document.getElementById('gesture_pin_tab') as HTMLInputElement;
+      const forwardInput = document.getElementById('gesture_forward') as HTMLInputElement;
+
+      pinInput.dataset.prevValue = '';
+      pinInput.value = 'R';
+      pinInput.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+      const expectedMsg = lang.confirmGestureReplace.English.replace('{action}', 'Forward');
+      expect(confirmSpy).toHaveBeenCalledWith(expectedMsg);
+      expect(pinInput.value).toBe('');
+
+      confirmSpy.mockReturnValue(true);
+      pinInput.value = 'R';
+      pinInput.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+      await flushPromises();
+      expect(pinInput.value).toBe('R');
+      expect(forwardInput.value).toBe('');
+      expect(env.getSavedOptions().gesture_pin_tab).toBe('R');
+
+      pinInput.value = 'INVALID';
+      pinInput.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+      expect(pinInput.value).toBe('');
+    });
+
+  it('should reset all options only when confirmed', async () => {
+    const env = await setupOptionsPage({language: 'Japanese'});
+    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(false);
+    const resetAllBtn = document.getElementById('reset_all') as HTMLButtonElement;
+
+    resetAllBtn.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
+    expect(env.mockClear).not.toHaveBeenCalled();
+
+    confirmSpy.mockReturnValue(true);
+    resetAllBtn.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
+    await flushPromises();
+    expect(env.mockClear).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,26 +1,5 @@
+import {isSafeTabUrl} from '../../url';
 import Tab = chrome.tabs.Tab;
-
-/**
- * Validates tab creation URLs against safe protocols
- * (http:, https:, chrome:, chrome-extension:) to prevent executing
- * unsafe URI schemes like javascript:, data:, or file:.
- */
-const isSafeTabUrl = (url: null | string): boolean => {
-  if (typeof url !== 'string' || !url) {
-    return false;
-  }
-  try {
-    const parsedUrl = new URL(url, 'chrome-extension://dummy/');
-    return (
-      parsedUrl.protocol === 'http:' ||
-      parsedUrl.protocol === 'https:' ||
-      parsedUrl.protocol === 'chrome:' ||
-      parsedUrl.protocol === 'chrome-extension:'
-    );
-  } catch {
-    return false;
-  }
-};
 
 export const chromeTabs = {
   activate(tab: Tab): void {

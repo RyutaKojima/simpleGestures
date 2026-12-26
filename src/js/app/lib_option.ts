@@ -1,40 +1,11 @@
 /* eslint-disable  @typescript-eslint/no-explicit-any */
 
-import Option from './domains/ValueObjects/option';
+import Option, {DEFAULT_OPTION_VALUES} from './domains/ValueObjects/option';
+import {GESTURE_ID_LIST, LanguageCode} from './gestures';
 import MyStorage from './storage';
 
 const snakeToCamel = (value: string): string =>
   value.replace(/_+([a-zA-Z0-9])/g, (_, char: string) => char.toUpperCase());
-
-const GESTURE_ID_LIST = [
-  'gesture_close_tab',
-  'gesture_close_tab_without_pinned',
-  'gesture_new_tab',
-  'gesture_new_tab_background',
-  'gesture_duplicate_tab',
-  'gesture_pin_tab',
-  'gesture_reload',
-  'gesture_forward',
-  'gesture_back',
-  'gesture_scroll_top',
-  'gesture_scroll_bottom',
-  'gesture_last_tab',
-  'gesture_reload_all',
-  'gesture_next_tab',
-  'gesture_prev_tab',
-  'gesture_close_right_tab_without_pinned',
-  'gesture_close_right_tab',
-  'gesture_close_left_tab_without_pinned',
-  'gesture_close_left_tab',
-  'gesture_close_all_background',
-  'gesture_close_all',
-  'gesture_open_option',
-  'gesture_open_extension',
-  // "gesture_restart"
-  'gesture_window_maximize',
-  'gesture_window_minimize',
-  'gesture_window_normalize',
-];
 
 /**
  * オプション情報管理
@@ -73,7 +44,7 @@ class LibOption {
     /**
      * @const
      */
-    this.GESTURE_ID_LIST = GESTURE_ID_LIST;
+    this.GESTURE_ID_LIST = [...GESTURE_ID_LIST];
 
     this.storageData = null;
     this.optionsInstance = null;
@@ -239,8 +210,8 @@ class LibOption {
    * 言語設定を返す
    * @return {'Japanese'|'English'}
    */
-  getLanguage(): 'Japanese'|'English' {
-    return this.getParam('language', 'English');
+  getLanguage(): LanguageCode {
+    return this.getParam('language', DEFAULT_OPTION_VALUES.language);
   }
 
   /**
@@ -249,7 +220,7 @@ class LibOption {
    * @return {string}
    */
   getColorCode(): string {
-    return this.getParam('color_code', '#FF0000');
+    return this.getParam('color_code', DEFAULT_OPTION_VALUES.colorCode);
   }
 
   /**
@@ -257,7 +228,7 @@ class LibOption {
    * @return {number}
    */
   getLineWidth(): number {
-    return this.getParam('line_width', 1);
+    return this.getParam('line_width', DEFAULT_OPTION_VALUES.lineWidth);
   }
 
   /**
@@ -266,7 +237,7 @@ class LibOption {
    * @return {boolean}
    */
   isCommandTextOn(): boolean {
-    return this.getParam('command_text_on', true);
+    return this.getParam('command_text_on', DEFAULT_OPTION_VALUES.commandTextOn);
   }
 
   /**
@@ -275,7 +246,7 @@ class LibOption {
    * @return {boolean}
    */
   isActionTextOn(): boolean {
-    return this.getParam('action_text_on', true);
+    return this.getParam('action_text_on', DEFAULT_OPTION_VALUES.actionTextOn);
   }
 
   /**
@@ -284,7 +255,7 @@ class LibOption {
    * @return {boolean}
    */
   isTrailOn(): boolean {
-    return this.getParam('trail_on', true);
+    return this.getParam('trail_on', DEFAULT_OPTION_VALUES.trailOn);
   }
 
   /**

@@ -115,7 +115,7 @@ const scrollLeft = (): number =>
         msg: 'nextMenuSkipGet',
       }) as { nextMenuSkip: boolean };
 
-    if (initialNextMenuSkip.nextMenuSkip) {
+    if (initialNextMenuSkip?.nextMenuSkip) {
       nextMenuSkip = true;
     }
   })();
@@ -219,8 +219,10 @@ const scrollLeft = (): number =>
         }
       }
 
-      if (contentScripts.infoDiv
-        && (contentScripts.option.isActionTextOn()) || contentScripts.option.isCommandTextOn()
+      if (
+        contentScripts.infoDiv &&
+        !contentScripts.infoDiv.isConnected &&
+        (contentScripts.option.isActionTextOn() || contentScripts.option.isCommandTextOn())
       ) {
         document.body.appendChild(contentScripts.infoDiv);
       }
