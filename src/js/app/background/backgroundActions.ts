@@ -29,7 +29,7 @@ export {isSafeUrl};
 /**
  * 各マウスジェスチャの処理
  */
-const gestureFunction: { [key: string]: (options?: GestureOptions) => void | Promise<void> } = {
+const gestureFunction: { [key: string]: (options: GestureOptions) => void | Promise<void> } = {
   'close_all': actionCloseAllTab,
   'close_all_background': actionCloseAllBackgroundTab,
   'close_left_tab': actionCloseLeftTab,

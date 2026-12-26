@@ -54,12 +54,13 @@ const setupOptionsPage = async (
     Object.keys(initialOptions).length > 0
       ? {options: JSON.stringify(initialOptions)}
       : {};
-  const mockLocalGet = jest.fn((_keys, cb) => cb({...storedData}));
-  const mockLocalSet = jest.fn((items, cb) => {
+  const mockLocalGet = jest.fn((_k: unknown, cb: (r: Record<string, unknown>) => void) =>
+    cb({...storedData}));
+  const mockLocalSet = jest.fn((items: Record<string, unknown>, cb?: () => void) => {
     storedData = {...storedData, ...items};
     cb?.();
   });
-  const mockClear = jest.fn((cb) => {
+  const mockClear = jest.fn((cb?: () => void) => {
     storedData = {};
     cb?.();
   });
