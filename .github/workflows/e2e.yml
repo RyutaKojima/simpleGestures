@@ -5,20 +5,83 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+    types: [ opened, synchronize, reopened, ready_for_review ]
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
+  pre-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      should_run: ${{ steps.filter.outputs.should_run }}
+    steps:
+      - name: Checkout repository
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check if E2E should run
+        id: filter
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$IS_DRAFT" = "true" ]; then
+            echo "Draft PR のため E2E をスキップします。"
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git fetch --no-tags --prune origin "${GITHUB_BASE_REF}"; then
+            echo "ベースブランチの取得に失敗したため、安全側で E2E を実行します。"
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! changed_files="$(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD")"; then
+            echo "差分取得に失敗したため、安全側で E2E を実行します。"
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          pattern='^(src/|e2e/|scripts/|config/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|playwright\.config\.ts$|tsconfig\.json$|\.github/workflows/e2e\.yml$)'
+          if printf '%s\n' "$changed_files" | grep -Eq "$pattern"; then
+            echo "E2E 関連ファイルの変更を検出しました。"
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "E2E 関連ファイルの変更がないためスキップします。"
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   e2e:
+    name: e2e (${{ matrix.node-version }}, ${{ matrix.check-name }})
+    needs: pre-check
+    if: ${{ needs.pre-check.outputs.should_run == 'true' }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
 
     strategy:
       fail-fast: false
       matrix:
-        node-version: [26.x]
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - node-version: 26.x
+            os: ubuntu-latest
+            check-name: ubuntu-latest
+          - node-version: 26.x
+            os: windows-latest
+            check-name: windows-latest
+          - node-version: 26.x
+            os: macos-26
+            check-name: macos-latest
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
