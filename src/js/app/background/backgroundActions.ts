@@ -71,9 +71,6 @@ export const backgroundActions = (
   ) {
     return false;
   }
-  if (typeof gestureFunction[actionName] !== 'function') {
-    return false;
-  }
 
   const safeHref = isSafeUrl(href) ? href : null;
   const optionParams: { href: null | string; } = {

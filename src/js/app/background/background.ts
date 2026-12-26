@@ -37,7 +37,7 @@ const requestFunction = {
  */
 chrome.runtime.onMessage.addListener((
     request: SendMessageParameter,
-    sender: MessageSender,
+    _sender: MessageSender,
     sendResponse,
 ) => {
   if (
@@ -45,11 +45,8 @@ chrome.runtime.onMessage.addListener((
     typeof request.msg === 'string' &&
     Object.prototype.hasOwnProperty.call(requestFunction, request.msg)
   ) {
-    const reqFunc = requestFunction[request.msg];
-    if (typeof reqFunc === 'function') {
-      sendResponse(reqFunc(request, sender));
-      return;
-    }
+    sendResponse(requestFunction[request.msg](request));
+    return;
   }
 
   sendResponse({message: 'unknown command'});
