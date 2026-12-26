@@ -312,3 +312,48 @@ describe('handler.ts - macOS contextmenu handling', () => {
     expect(secondContextmenu.defaultPrevented).toBe(false);
   });
 });
+
+describe('handler.ts - null safety and infoDiv append guard', () => {
+  afterEach(cleanupHandlerMock);
+
+  it('should handle undefined initial nextMenuSkip response without throwing', async () => {
+    mockTime += 2000;
+    jest.spyOn(Date, 'now').mockReturnValue(mockTime);
+    await setupHandlerMock();
+    (chrome.runtime.sendMessage as jest.Mock).mockImplementation((_p, cb) => cb?.(undefined));
+
+    jest.resetModules();
+    cleanupDocListeners();
+    await import('./handler');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
+
+  it('should not append infoDiv redundantly across mousemove events', async () => {
+    await setupHandlerWithUserAgent(WINDOWS_UA);
+    const appendSpy = jest.spyOn(document.body, 'appendChild');
+
+    dispatchRightMouseDown();
+    dispatchRightMouseMove();
+    const infoAppendsAfterFirst = appendSpy.mock.calls.filter(
+      ([node]) => (node as HTMLElement).id === 'infoDiv',
+    ).length;
+
+    const move2 = createTrustedMouseEvent('mousemove', {
+      bubbles: true,
+      button: 2,
+      buttons: 2,
+      clientX: 200,
+      clientY: 200,
+    });
+    Object.defineProperty(move2, 'pageX', { value: 200 });
+    Object.defineProperty(move2, 'pageY', { value: 200 });
+    document.dispatchEvent(move2);
+
+    const infoAppendsAfterSecond = appendSpy.mock.calls.filter(
+      ([node]) => (node as HTMLElement).id === 'infoDiv',
+    ).length;
+
+    expect(infoAppendsAfterFirst).toBe(1);
+    expect(infoAppendsAfterSecond).toBe(1);
+  });
+});
