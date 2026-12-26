@@ -127,4 +127,13 @@ describe('MyStorage - CHROME_STORAGE_SYNC and invalid', () => {
     await expect(storage.load('key')).rejects.toThrow('error');
     consoleSpy.mockRestore();
   });
+
+  it('should safely skip clear when storage has no clear method', () => {
+    globalThis.chrome = {
+      storage: {local: {}},
+    } as unknown as typeof chrome;
+    const storage = new MyStorage(MyStorage.CHROME_STORAGE_LOCAL);
+
+    expect(() => storage.clear()).not.toThrow();
+  });
 });

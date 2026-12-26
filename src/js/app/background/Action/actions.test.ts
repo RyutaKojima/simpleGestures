@@ -226,3 +226,62 @@ describe('Reload, Session, and Window Actions', () => {
     expect(chrome.windows.update).toHaveBeenCalledWith(1, { state: 'normal' });
   });
 });
+
+describe('Missing active tab guards', () => {
+  beforeEach(setupChromeMocks);
+
+  it('should safely return without tab operations when no active tab exists', async () => {
+    (chrome.tabs.query as jest.Mock).mockImplementation((_q, cb) => cb([]));
+
+    await actionCloseActiveTab();
+    await actionCloseActiveTabWithoutPinned();
+    await actionCloseLeftTab();
+    await actionCloseLeftTabWithoutPinned();
+    await actionCloseRightTab();
+    await actionCloseRightTabWithoutPinned();
+    await actionNextTab();
+    await actionPrevTab();
+
+    expect(chrome.tabs.remove).not.toHaveBeenCalled();
+    expect(chrome.tabs.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('Navigation wraparound and fallback edge cases', () => {
+  beforeEach(setupChromeMocks);
+
+  it('should wrap next_tab to first tab and move prev_tab backward', async () => {
+    const tabs = [
+      { active: false, id: 1, index: 0 },
+      { active: true, id: 2, index: 1 },
+    ];
+    (chrome.tabs.query as jest.Mock).mockImplementation((_q, cb) => cb(tabs));
+
+    await actionNextTab();
+    expect(chrome.tabs.update).toHaveBeenCalledWith(1, { active: true });
+
+    (chrome.tabs.update as jest.Mock).mockClear();
+    await actionPrevTab();
+    expect(chrome.tabs.update).toHaveBeenCalledWith(1, { active: true });
+  });
+
+  it('should fallback to null url in open_new_tab_background for missing/unsafe href',
+    async () => {
+      await actionOpenNewTabBackground({} as never);
+      await actionOpenNewTabBackground(undefined as never);
+      await actionOpenNewTabBackground({ href: 'javascript:alert(1)' });
+
+      expect(chrome.tabs.create).toHaveBeenCalledTimes(3);
+      for (const call of (chrome.tabs.create as jest.Mock).mock.calls) {
+        expect(call[0]).toEqual(expect.objectContaining({ active: false, url: null }));
+      }
+    },
+  );
+
+  it('should not call sessions.restore when recently closed sessions are empty', async () => {
+    (chrome.sessions.getRecentlyClosed as jest.Mock).mockImplementation((_opts, cb) => cb([]));
+
+    await actionRestoreLastTab();
+    expect(chrome.sessions.restore).not.toHaveBeenCalled();
+  });
+});

@@ -158,3 +158,27 @@ describe('LibOption - paramExists and getParam key conversion', () => {
     expect(libOption.getParam('unknown_param', 'fallback')).toBe('fallback');
   });
 });
+
+describe('LibOption - edge cases', () => {
+  it('should return false for getEnabled before load and check enableGestureParam', () => {
+    setupStorageMock({});
+    const libOption = new LibOption();
+
+    expect(libOption.getEnabled()).toBe(false);
+    expect(libOption.enableGestureParam('gesture_new_tab')).toBe(true);
+    expect(libOption.enableGestureParam('unknown_param')).toBe(false);
+  });
+
+  it('should ignore unknown keys in setParam and handle empty/unknown gesture checks', () => {
+    setupStorageMock({});
+    const libOption = new LibOption();
+    libOption.setRawStorageData(null);
+
+    expect(() => libOption.setParam('unknown_param', 'ignored')).not.toThrow();
+    expect(libOption.getParam('unknown_param', 'fallback')).toBe('fallback');
+    expect(libOption.isGestureAlreadyExist('')).toBe(false);
+    expect(libOption.isGestureAlreadyExist(null)).toBe(false);
+    expect(libOption.isGestureAlreadyExist(undefined)).toBe(false);
+    expect(libOption.isGestureAlreadyExist('UUUU')).toBe(false);
+  });
+});

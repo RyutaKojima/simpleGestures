@@ -69,6 +69,31 @@ describe('chromeTabs - create and reload operations', () => {
 
     chromeTabs.reload(activeTab, true);
     expect(chrome.tabs.reload).toHaveBeenCalledWith(5, { bypassCache: true });
+
+    await chromeTabs.createActiveRight();
+    expect(chrome.tabs.create).toHaveBeenCalledWith({
+      active: true,
+      index: 3,
+      openerTabId: 5,
+      url: null,
+    });
+
+    await chromeTabs.createLast();
+    expect(chrome.tabs.create).toHaveBeenCalledWith({
+      active: true,
+      openerTabId: 5,
+      url: null,
+    });
+
+    await chromeTabs.createLast('https://example.com', false);
+    expect(chrome.tabs.create).toHaveBeenCalledWith({
+      active: false,
+      openerTabId: 5,
+      url: 'https://example.com',
+    });
+
+    chromeTabs.reload(activeTab);
+    expect(chrome.tabs.reload).toHaveBeenCalledWith(5, { bypassCache: false });
   });
 });
 

@@ -28,4 +28,11 @@ describe('Keyboard', () => {
     keyboard.setOn('Control');
     expect(keyboard.isOn('Control')).toBe(true);
   });
+
+  it('should not decrement lock count below zero when unlocked repeatedly', () => {
+    keyboard.unlock();
+    keyboard.lock();
+    keyboard.setOn('Shift');
+    expect(keyboard.isOn('Shift')).toBeFalsy();
+  });
 });
