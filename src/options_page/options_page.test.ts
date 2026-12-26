@@ -150,7 +150,7 @@ describe('manifest.json', () => {
 
   it('should enforce strict style-src without external CDN or unsafe-inline', () => {
     const csp: string = manifest.content_security_policy.extension_pages;
-    expect(csp).not.toMatch(/cdnjs\.cloudflare\.com/i);
+    expect(csp.toLowerCase()).not.toContain('cdnjs.cloudflare.com');
     expect(csp).not.toMatch(/'unsafe-inline'/i);
     expect(csp).toContain("style-src 'self'");
   });
