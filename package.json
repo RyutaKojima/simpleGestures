@@ -14,7 +14,7 @@
     "stylelint": "stylelint \"src/**/*.css\"",
     "lint:all": "pnpm type-check && pnpm eslint && pnpm stylelint",
     "dev": "pnpm build --watch",
-    "build": "webpack",
+    "build": "node scripts/build.mjs",
     "build:clean": "rm -rf dist && pnpm build",
     "build:publish": "rm -rf dist && pnpm build --mode production && pnpm zip",
     "zip": "VER=`grep -o '\"version\": \"\\([0-9.]\\+\\)\"' ./dist/manifest.json | grep -o '[0-9.]\\+'` && mkdir -p ./publish && zip -r \"./publish/simpleGesture-${VER}.zip\" ./dist",
@@ -35,8 +35,8 @@
     "@types/jest": "^30.0.0",
     "@typescript-eslint/eslint-plugin": "8.76.0",
     "@typescript-eslint/parser": "8.76.0",
-    "copy-webpack-plugin": "14.0.0",
     "cspell": "^10.0.1",
+    "esbuild": "^0.28.2",
     "eslint": "9.39.2",
     "eslint-plugin-simple-import-sort": "14.0.0",
     "eslint-plugin-sort-destructure-keys": "3.0.0",
@@ -47,12 +47,8 @@
     "jest-environment-jsdom": "^30.4.1",
     "stylelint": "17.14.1",
     "stylelint-config-standard": "40.0.0",
-    "terser-webpack-plugin": "5.6.1",
     "ts-jest": "^29.4.12",
-    "ts-loader": "9.6.2",
-    "typescript": "5.6.3",
-    "webpack": "5.109.2",
-    "webpack-cli": "7.2.2"
+    "typescript": "5.6.3"
   },
   "devEngines": {
     "runtime": {
