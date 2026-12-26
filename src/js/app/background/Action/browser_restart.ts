@@ -1,6 +1,6 @@
 import {chromeTabs} from '../chrome-wrapper/chromeTabs';
 
-export default (): void => {
+export default async (): Promise<void> => {
   // 現在のバージョンでは動かなくなった
-  chromeTabs.createLast('chrome://restart');
+  await chromeTabs.createLast('chrome://restart');
 };

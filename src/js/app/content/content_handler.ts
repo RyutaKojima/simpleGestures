@@ -92,13 +92,23 @@ const createMessageSender = (
   return (param: SendMessageParameter): Promise<backgroundResponse> =>
     new Promise((resolve) => {
       try {
-        chrome.runtime.sendMessage(param, (response) => {
+        chrome.runtime.sendMessage(param, (response: backgroundResponse) => {
+          const lastError = chrome.runtime?.lastError;
+          if (lastError) {
+            const error = new Error(lastError.message ?? 'Unknown runtime error');
+            if (!versionUp.updateCheckAndNotify(error)) {
+              console.error(error);
+            }
+            resolve(undefined);
+            return;
+          }
           resolve(response);
         });
       } catch (e) {
         if (!versionUp.updateCheckAndNotify(e as Error)) {
           console.error(e);
         }
+        resolve(undefined);
       }
     });
 };
@@ -150,7 +160,7 @@ const handleMouseDown = (
     return;
   }
 
-  state.contentScripts.loadOption().then();
+  void state.contentScripts.loadOption().catch(console.error);
 
   // Ctrlが押された状態だと、マウスジェスチャ無効な仕様
   if (state.inputKeyboard.isOn(Keyboard.KEY_CTRL)) {
@@ -225,7 +235,7 @@ const handleMouseUp = (state: ContentHandlerState, event: MouseEvent): void => {
 
   if (state.inputGesture.gestureCommands.rawString) {
     state.nextMenuSkip = true;
-    state.sendMessageToBackground({msg: 'nextMenuSkipOn'}).then();
+    void state.sendMessageToBackground({msg: 'nextMenuSkipOn'});
 
     if (state.inputGesture.gestureActionCode) {
       const executed = state.contentScripts.exeAction(
@@ -233,11 +243,11 @@ const handleMouseUp = (state: ContentHandlerState, event: MouseEvent): void => {
         state.startTarget,
       );
       if (!executed) {
-        state.sendMessageToBackground({
+        void state.sendMessageToBackground({
           event: state.inputGesture.gestureActionCode,
           href: state.inputGesture.linkUrl,
           msg: 'executeAction',
-        }).then();
+        });
       }
     }
   }
@@ -290,7 +300,7 @@ const createContextMenuHandler = (
     }
 
     state.nextMenuSkip = false;
-    state.sendMessageToBackground({msg: 'nextMenuSkipOff'}).then();
+    void state.sendMessageToBackground({msg: 'nextMenuSkipOff'});
   };
 
   return {clearTimer, onContextMenu};
@@ -307,13 +317,13 @@ const registerEventListeners = (
    * ジェスチャ中にキーボードショートカットでタブ切り替えされると、
    * 'mouseup' が取れずに停止してしまうのでフォーカス戻ってきたときにいったんクリアする。
    */
-  window.addEventListener('focus', async (event: FocusEvent) => {
+  window.addEventListener('focus', (event: FocusEvent) => {
     if (!event.isTrusted) {
       return;
     }
     state.inputKeyboard.reset();
     state.inputGesture.clear();
-    await state.contentScripts.loadOption();
+    void state.contentScripts.loadOption().catch(console.error);
   }, {signal});
 
   document.addEventListener('keydown', (event: KeyboardEvent): void => {
@@ -363,17 +373,13 @@ export const initContentHandler = (
     versionUp,
   };
 
-  contentScripts.loadOption().then(null);
+  void contentScripts.loadOption().catch(console.error);
 
-  (async () => {
-    const initialNextMenuSkip = await state.sendMessageToBackground({
-      msg: 'nextMenuSkipGet',
-    }) as { nextMenuSkip: boolean };
-
-    if (initialNextMenuSkip?.nextMenuSkip) {
+  void state.sendMessageToBackground({msg: 'nextMenuSkipGet'}).then((response) => {
+    if (response && 'nextMenuSkip' in response && response.nextMenuSkip) {
       state.nextMenuSkip = true;
     }
-  })();
+  });
 
   // Cache user agent OS check to avoid re-parsing on every contextmenu event
   const shouldSuppressEarlyContextMenu = isMacOrLinuxPlatform(window.navigator);

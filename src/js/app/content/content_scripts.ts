@@ -98,6 +98,9 @@ class ContentScripts {
    * アクション名表示用の要素にスタイルを設定する
    */
   setStyleForInfoDiv(): void {
+    if (!this.infoDiv) {
+      return;
+    }
     // style setting.
     this.infoDiv.style.width = '300px';
     this.infoDiv.style.height = '80px';
@@ -174,22 +177,22 @@ class ContentScripts {
    * @param {string} actionName
    */
   drawText(commandName: string, actionName: string): void {
-    if (!document.getElementById(this.infoDiv.id)) {
+    if (!this.infoDiv || !document.getElementById(this.infoDiv.id)) {
       return;
     }
 
-    const divAction = document.getElementById(this.actionNameDiv.id);
-    if (this.option.isActionTextOn()) {
-      divAction.textContent = actionName ? actionName : '';
-    } else {
-      divAction.textContent = '';
+    const divAction = this.actionNameDiv ? document.getElementById(this.actionNameDiv.id) : null;
+    if (divAction) {
+      divAction.textContent = this.option.isActionTextOn() && actionName ? actionName : '';
     }
 
-    const divCommand = document.getElementById(this.commandDiv.id);
-    if (this.option.isCommandTextOn()) {
-      renderCommandArrows(divCommand, commandName);
-    } else {
-      divCommand.replaceChildren();
+    const divCommand = this.commandDiv ? document.getElementById(this.commandDiv.id) : null;
+    if (divCommand) {
+      if (this.option.isCommandTextOn()) {
+        renderCommandArrows(divCommand, commandName);
+      } else {
+        divCommand.replaceChildren();
+      }
     }
   }
 
@@ -262,7 +265,8 @@ class ContentScripts {
       recursiveScrollToBottom(element.parentElement);
     };
 
-    const bodyHeight = parseInt(window.getComputedStyle(document.body).height, 10);
+    const parsedHeight = parseInt(window.getComputedStyle(document.body).height, 10);
+    const bodyHeight = Number.isFinite(parsedHeight) ? parsedHeight : 0;
     const bodyScrollHeight = document.body.scrollHeight;
     const height = Math.max(bodyHeight, bodyScrollHeight);
     window.scrollTo(0, height);
