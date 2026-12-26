@@ -220,8 +220,8 @@ importers:
         specifier: 3.3.0
         version: 3.3.0(@typescript-eslint/parser@8.77.0(eslint@9.39.2(supports-color@10.2.2))(supports-color@10.2.2)(typescript@5.6.3))(eslint@9.39.2(supports-color@10.2.2))(supports-color@10.2.2)(typescript@5.6.3)
       globals:
-        specifier: ^17.11.0
-        version: 17.15.0
+        specifier: ^17.15.1
+        version: 17.15.1
       jest:
         specifier: ^30.4.2
         version: 30.5.2(@types/node@26.6.12)(supports-color@10.2.2)
@@ -2046,8 +2046,8 @@ packages:
     resolution: {integrity: sha512-oahGvuMGQlPw/ivIYBjVSrWAfWLBeku5tpPE2fOPLi+WHffIWbuh2tCjhyQhTBPMf5E9jDEH4FOmTYgYwbKwtQ==}
     engines: {node: '>=18'}
 
-  globals@17.15.0:
-    resolution: {integrity: sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==}
+  globals@17.15.1:
+    resolution: {integrity: sha512-F38EYmQkyFjZRJYF47oJBW7OrGX7bwqDeMJVty5FjcsaP7yxt32w+cx+4unNrLBwfkGTiyDu1S+cHj+/ZL+7gQ==}
     engines: {node: '>=18'}
 
   globby@11.1.0:
@@ -5054,7 +5054,7 @@ snapshots:
 
   globals@14.0.0: {}
 
-  globals@17.15.0: {}
+  globals@17.15.1: {}
 
   globby@11.1.0:
     dependencies:
