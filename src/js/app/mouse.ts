@@ -43,9 +43,18 @@ class Mouse {
    * @param {Object} mouseevent
    * @return {*}
    */
-  static getHref(mouseevent: HTMLElementEvent<HTMLChildElement>): null|string {
-    const target: HTMLChildElement = mouseevent.target;
-    const parentLinkElement = target.closest('a');
+  static getHref(mouseevent: MouseEvent | HTMLElementEvent<HTMLChildElement>): null | string {
+    const target = mouseevent.target as Partial<HTMLChildElement> | null;
+    if (!target || typeof target !== 'object') {
+      return null;
+    }
+
+    const parentLinkElement =
+      typeof target.closest === 'function'
+        ? target.closest('a')
+        : target.parentElement && typeof target.parentElement.closest === 'function'
+          ? target.parentElement.closest('a')
+          : null;
 
     let rawHref: string | null = null;
     if (target.href) {

@@ -357,3 +357,55 @@ describe('handler.ts - null safety and infoDiv append guard', () => {
     expect(infoAppendsAfterSecond).toBe(1);
   });
 });
+
+describe('handler.ts - sendMessage error and versionUp handling', () => {
+  afterEach(cleanupHandlerMock);
+
+  it('should notify once on Extension context invalidated error and stop gesturing', async () => {
+    await setupHandlerWithUserAgent(WINDOWS_UA);
+    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(false);
+    (chrome.runtime.sendMessage as jest.Mock).mockImplementation(() => {
+      throw new Error('Extension context invalidated.');
+    });
+
+    dispatchRightMouseDown();
+    dispatchRightMouseMove();
+    dispatchRightMouseUp();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    dispatchRightMouseDown();
+    dispatchRightMouseMove();
+    dispatchRightMouseUp();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should resolve without hanging on generic throw and chrome.runtime.lastError', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation();
+    await setupHandlerWithUserAgent(WINDOWS_UA);
+
+    (chrome.runtime.sendMessage as jest.Mock).mockImplementation(() => {
+      throw new Error('unexpected error');
+    });
+    dispatchRightMouseDown();
+    dispatchRightMouseMove();
+    dispatchRightMouseUp();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(errorSpy).toHaveBeenCalled();
+
+    errorSpy.mockClear();
+    const runtime = chrome.runtime as { lastError?: { message: string } };
+    (chrome.runtime.sendMessage as jest.Mock).mockImplementation((_p, cb) => {
+      runtime.lastError = { message: 'Receiving end does not exist.' };
+      cb?.(undefined);
+      delete runtime.lastError;
+    });
+    dispatchRightMouseDown();
+    dispatchRightMouseMove();
+    dispatchRightMouseUp();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(errorSpy).toHaveBeenCalledWith({ message: 'Receiving end does not exist.' });
+  });
+});
+

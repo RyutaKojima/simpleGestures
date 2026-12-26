@@ -83,3 +83,23 @@ describe('Mouse - getHref', () => {
     expect(Mouse.getHref(objectEvent)).toBeNull();
   });
 });
+
+describe('Mouse - getHref edge targets', () => {
+  it('handles null, Text node, and objects without closest safely', () => {
+    expect(Mouse.getHref({ target: null } as unknown as MouseEvent)).toBeNull();
+
+    const anchor = document.createElement('a');
+    anchor.href = 'https://example.com/from-text';
+    const textNode = document.createTextNode('label');
+    anchor.appendChild(textNode);
+    expect(Mouse.getHref({ target: textNode } as unknown as MouseEvent)).toBe(
+      'https://example.com/from-text',
+    );
+
+    const orphanText = document.createTextNode('orphan');
+    expect(Mouse.getHref({ target: orphanText } as unknown as MouseEvent)).toBeNull();
+
+    expect(Mouse.getHref({ target: {} } as unknown as MouseEvent)).toBeNull();
+  });
+});
+

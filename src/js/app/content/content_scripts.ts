@@ -98,6 +98,9 @@ class ContentScripts {
    * アクション名表示用の要素にスタイルを設定する
    */
   setStyleForInfoDiv(): void {
+    if (!this.infoDiv) {
+      return;
+    }
     // style setting.
     this.infoDiv.style.width = '300px';
     this.infoDiv.style.height = '80px';
@@ -174,22 +177,25 @@ class ContentScripts {
    * @param {string} actionName
    */
   drawText(commandName: string, actionName: string): void {
+    if (!this.infoDiv || !this.actionNameDiv || !this.commandDiv) {
+      return;
+    }
     if (!document.getElementById(this.infoDiv.id)) {
       return;
     }
 
     const divAction = document.getElementById(this.actionNameDiv.id);
-    if (this.option.isActionTextOn()) {
-      divAction.textContent = actionName ? actionName : '';
-    } else {
-      divAction.textContent = '';
+    if (divAction) {
+      divAction.textContent = this.option.isActionTextOn() && actionName ? actionName : '';
     }
 
     const divCommand = document.getElementById(this.commandDiv.id);
-    if (this.option.isCommandTextOn()) {
-      renderCommandArrows(divCommand, commandName);
-    } else {
-      divCommand.replaceChildren();
+    if (divCommand) {
+      if (this.option.isCommandTextOn()) {
+        renderCommandArrows(divCommand, commandName);
+      } else {
+        divCommand.replaceChildren();
+      }
     }
   }
 
@@ -242,7 +248,9 @@ class ContentScripts {
     const recursiveScrollToTop = (element: Element | null) => {
       if (!element) return;
 
-      element.scrollTo(0, 0);
+      if (typeof element.scrollTo === 'function') {
+        element.scrollTo(0, 0);
+      }
       recursiveScrollToTop(element.parentElement);
     };
 
@@ -258,13 +266,19 @@ class ContentScripts {
       if (!element) return;
 
       const toHeight = element.scrollHeight;
-      element.scrollTo(0, toHeight);
+      if (typeof element.scrollTo === 'function') {
+        element.scrollTo(0, toHeight);
+      }
       recursiveScrollToBottom(element.parentElement);
     };
 
-    const bodyHeight = parseInt(window.getComputedStyle(document.body).height, 10);
-    const bodyScrollHeight = document.body.scrollHeight;
-    const height = Math.max(bodyHeight, bodyScrollHeight);
+    const parsedBodyHeight = document.body
+      ? parseInt(window.getComputedStyle(document.body).height, 10)
+      : 0;
+    const safeBodyHeight = Number.isNaN(parsedBodyHeight) ? 0 : parsedBodyHeight;
+    const bodyScrollHeight = document.body ? document.body.scrollHeight : 0;
+    const docScrollHeight = document.documentElement ? document.documentElement.scrollHeight : 0;
+    const height = Math.max(safeBodyHeight, bodyScrollHeight, docScrollHeight);
     window.scrollTo(0, height);
     recursiveScrollToBottom(startTarget);
   }

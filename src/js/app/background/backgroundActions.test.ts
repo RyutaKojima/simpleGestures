@@ -64,8 +64,9 @@ describe('URL Validation and Sanitization', () => {
     backgroundActions('new_tab', 'javascript:alert(1)');
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(chrome.tabs.create).toHaveBeenCalledWith(
-      expect.objectContaining({ active: true, url: null }),
+      expect.objectContaining({ active: true }),
     );
+    expect((chrome.tabs.create as jest.Mock).mock.calls[0][0].url).toBeUndefined();
 
     (chrome.tabs.create as jest.Mock).mockClear();
     backgroundActions('new_tab', 'https://example.com');

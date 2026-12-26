@@ -179,8 +179,9 @@ describe('Tab Navigation and Creation Actions', () => {
     (chrome.tabs.create as jest.Mock).mockClear();
     await actionOpenNewTab({ href: 'javascript:alert(1)' });
     expect(chrome.tabs.create).toHaveBeenCalledWith(
-      expect.objectContaining({ active: true, url: null }),
+      expect.objectContaining({ active: true }),
     );
+    expect((chrome.tabs.create as jest.Mock).mock.calls[0][0].url).toBeUndefined();
   });
 });
 
@@ -225,4 +226,19 @@ describe('Reload, Session, and Window Actions', () => {
     await actionWindowNormalize();
     expect(chrome.windows.update).toHaveBeenCalledWith(1, { state: 'normal' });
   });
+
+  it('should guard against missing activeTab or window id', async () => {
+    (chrome.tabs.query as jest.Mock).mockImplementation((_q, cb) => cb([]));
+    await actionReload();
+    await actionTogglePinTab();
+    expect(chrome.tabs.reload).not.toHaveBeenCalled();
+    expect(chrome.tabs.update).not.toHaveBeenCalled();
+
+    (chrome.windows.getCurrent as jest.Mock).mockResolvedValue({});
+    await actionWindowMaximize();
+    await actionWindowMinimize();
+    await actionWindowNormalize();
+    expect(chrome.windows.update).not.toHaveBeenCalled();
+  });
 });
+

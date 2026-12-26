@@ -2,19 +2,21 @@ import TrailCanvas from '../content/trail_canvas';
 import InputGesture from '../domains/Entities/InputGesture';
 import MousePoint from '../domains/ValueObjects/MousePoint';
 import Keyboard from '../keyboard';
-import Mouse, {HTMLChildElement, HTMLElementEvent} from '../mouse';
+import Mouse from '../mouse';
 import {isMacOrLinuxPlatform} from '../platform';
 import {BackgroundResponse} from '../types/backgroundResponse';
-import {LineParameter, SendMessageParameter} from '../types/common';
+import {BackgroundMessage, LineParameter} from '../types/common';
 import ContentScripts from './content_scripts';
 
 const scrollTop = (): number =>
   (document.documentElement && document.documentElement.scrollTop) ||
-  (document.body && document.body.scrollTop);
+  (document.body && document.body.scrollTop) ||
+  0;
 
 const scrollLeft = (): number =>
   (document.documentElement && document.documentElement.scrollLeft) ||
-  (document.body && document.body.scrollLeft);
+  (document.body && document.body.scrollLeft) ||
+  0;
 
 (function() {
   const inputMouse: Mouse = new Mouse();
@@ -36,8 +38,14 @@ const scrollLeft = (): number =>
     ].join('\n'),
     isAlreadyConfirmed: false,
     isUpdated: false,
-    updateCheckAndNotify: (error: Error): boolean => {
-      if (error.message !== 'Extension context invalidated.') {
+    updateCheckAndNotify: (error: unknown): boolean => {
+      const message =
+        error instanceof Error
+          ? error.message
+          : error && typeof error === 'object' && 'message' in error
+            ? String((error as { message?: unknown }).message ?? '')
+            : '';
+      if (message !== 'Extension context invalidated.') {
         return false;
       }
 
@@ -68,20 +76,27 @@ const scrollLeft = (): number =>
 
   /**
    * content_scripts->backgroundへのデータ送信
-   * @param {SendMessageParameter} param
-   * @return {Promise}
    */
   const sendMessageToBackground =
-    (param: SendMessageParameter): Promise<BackgroundResponse> => {
+    (param: BackgroundMessage): Promise<BackgroundResponse> => {
       return new Promise((resolve) => {
         try {
-          chrome.runtime.sendMessage(param, (response) => {
+          chrome.runtime.sendMessage(param, (response: BackgroundResponse) => {
+            const lastError = chrome.runtime.lastError;
+            if (lastError) {
+              if (!versionUp.updateCheckAndNotify(lastError)) {
+                console.error(lastError);
+              }
+              resolve(undefined);
+              return;
+            }
             resolve(response);
           });
-        } catch (e) {
+        } catch (e: unknown) {
           if (!versionUp.updateCheckAndNotify(e)) {
             console.error(e);
           }
+          resolve(undefined);
         }
       });
     };
@@ -90,19 +105,20 @@ const scrollLeft = (): number =>
    * 画面表示をすべてクリア
    */
   const clearAllDisplay = (): void => {
-    if (trailCanvas) {
-      const canvasElementId = document.getElementById(trailCanvas.getCanvasId());
-      if (canvasElementId) {
+    const canvasId = trailCanvas.getCanvasId();
+    if (canvasId) {
+      const canvasElement = document.getElementById(canvasId);
+      if (canvasElement) {
         trailCanvas.clearCanvas();
-        document.body.removeChild(canvasElementId);
+        canvasElement.remove();
       }
     }
 
     if (contentScripts.infoDiv) {
-      const infoElementId = document.getElementById(contentScripts.infoDiv.id);
-      if (infoElementId) {
+      const infoElement = document.getElementById(contentScripts.infoDiv.id);
+      if (infoElement) {
         contentScripts.clearText();
-        document.body.removeChild(infoElementId);
+        infoElement.remove();
       }
     }
   };
@@ -110,12 +126,15 @@ const scrollLeft = (): number =>
   contentScripts.loadOption().then(null);
 
   (async () => {
-    const initialNextMenuSkip =
-      await sendMessageToBackground({
-        msg: 'nextMenuSkipGet',
-      }) as { nextMenuSkip: boolean };
+    const initialNextMenuSkip = await sendMessageToBackground({
+      msg: 'nextMenuSkipGet',
+    });
 
-    if (initialNextMenuSkip?.nextMenuSkip) {
+    if (
+      initialNextMenuSkip &&
+      'nextMenuSkip' in initialNextMenuSkip &&
+      initialNextMenuSkip.nextMenuSkip
+    ) {
       nextMenuSkip = true;
     }
   })();
@@ -152,7 +171,7 @@ const scrollLeft = (): number =>
     inputKeyboard.setOff(event.key);
   });
 
-  document.addEventListener('mousedown', async (event: HTMLElementEvent<HTMLChildElement>) => {
+  document.addEventListener('mousedown', async (event: MouseEvent) => {
     if (!event.isTrusted) {
       return;
     }
@@ -174,7 +193,7 @@ const scrollLeft = (): number =>
       return;
     }
 
-    startTarget = event.target;
+    startTarget = event.target instanceof Element ? event.target : null;
 
     inputGesture
       .setLinkUrl(Mouse.getHref(event))
@@ -210,9 +229,9 @@ const scrollLeft = (): number =>
     if (inputGesture.isUpdateLine) {
       inputGesture.updateAction(contentScripts.option);
 
-      if (trailCanvas.getCanvasId() && contentScripts.option.isTrailOn()) {
-        const canvasElementId = document.getElementById(trailCanvas.getCanvasId());
-        if (!canvasElementId) {
+      const canvasId = trailCanvas.getCanvasId();
+      if (canvasId && contentScripts.option.isTrailOn() && document.body) {
+        if (!document.getElementById(canvasId)) {
           document.body.appendChild(trailCanvas.getCanvas());
           trailCanvas.setCanvasSize(window.innerWidth, window.innerHeight);
           contentScripts.setCanvasStyle();
@@ -222,6 +241,7 @@ const scrollLeft = (): number =>
       if (
         contentScripts.infoDiv &&
         !contentScripts.infoDiv.isConnected &&
+        document.body &&
         (contentScripts.option.isActionTextOn() || contentScripts.option.isCommandTextOn())
       ) {
         document.body.appendChild(contentScripts.infoDiv);

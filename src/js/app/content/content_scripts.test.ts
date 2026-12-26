@@ -132,4 +132,24 @@ describe('ContentScripts - actions execution', () => {
     expect(contentScripts.exeAction('scroll_bottom', mockTarget)).toBe(true);
     expect(contentScripts.exeAction('unsupported_action', null)).toBe(false);
   });
+
+  it('should handle scrollToBottom when computed body height is auto', () => {
+    const windowScrollToSpy = jest.spyOn(window, 'scrollTo').mockImplementation();
+    jest.spyOn(window, 'getComputedStyle').mockReturnValue({
+      height: 'auto',
+    } as CSSStyleDeclaration);
+    Object.defineProperty(document.body, 'scrollHeight', {
+      configurable: true,
+      value: 1200,
+    });
+
+    contentScripts.scrollToBottom(null);
+    expect(windowScrollToSpy).toHaveBeenCalledWith(0, 1200);
+  });
+
+  it('should safely ignore setStyleForInfoDiv and drawText before createInfoDiv', () => {
+    expect(() => contentScripts.setStyleForInfoDiv()).not.toThrow();
+    expect(() => contentScripts.drawText('R', 'Right')).not.toThrow();
+  });
 });
+

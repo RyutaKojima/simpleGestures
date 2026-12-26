@@ -3,44 +3,56 @@ import Tab = chrome.tabs.Tab;
 
 export const chromeTabs = {
   activate(tab: Tab): void {
-    chrome.tabs.update(tab.id, {active: true});
+    if (typeof tab.id === 'number') {
+      chrome.tabs.update(tab.id, {active: true});
+    }
   },
   close(tab: Tab | Tab[]): void {
     if (Array.isArray(tab)) {
-      const removeTabIds: number[] = tab.map((tab) => tab.id);
-      chrome.tabs.remove(removeTabIds);
-    } else {
+      const removeTabIds: number[] = tab
+        .map((item) => item.id)
+        .filter((id): id is number => typeof id === 'number');
+      if (removeTabIds.length > 0) {
+        chrome.tabs.remove(removeTabIds);
+      }
+    } else if (typeof tab.id === 'number') {
       chrome.tabs.remove(tab.id);
     }
   },
-  async createActiveRight(url: null | string = null, active = true) {
-    const activeTab: Tab = await chromeTabs.getActiveTab();
-    const indexOfAppendingTab: number = activeTab.index + 1;
-    const targetUrl: string | null = isSafeTabUrl(url) ? url : null;
+  async createActiveRight(url: null | string = null, active = true): Promise<void> {
+    const activeTab: Tab | undefined = await chromeTabs.getActiveTab();
+    const createProperties: chrome.tabs.CreateProperties = {active};
+    if (activeTab) {
+      createProperties.index = activeTab.index + 1;
+      if (typeof activeTab.id === 'number') {
+        createProperties.openerTabId = activeTab.id;
+      }
+    }
+    if (url && isSafeTabUrl(url)) {
+      createProperties.url = url;
+    }
 
-    await chrome.tabs.create({
-      active: active,
-      index: indexOfAppendingTab,
-      openerTabId: activeTab.id,
-      url: targetUrl,
-    });
+    await chrome.tabs.create(createProperties);
   },
-  async createLast(url: null | string = null, active = true) {
-    const activeTab: Tab = await chromeTabs.getActiveTab();
-    const targetUrl: string | null = isSafeTabUrl(url) ? url : null;
+  async createLast(url: null | string = null, active = true): Promise<void> {
+    const activeTab: Tab | undefined = await chromeTabs.getActiveTab();
+    const createProperties: chrome.tabs.CreateProperties = {active};
+    if (activeTab && typeof activeTab.id === 'number') {
+      createProperties.openerTabId = activeTab.id;
+    }
+    if (url && isSafeTabUrl(url)) {
+      createProperties.url = url;
+    }
 
-    await chrome.tabs.create({
-      active: active,
-      openerTabId: activeTab.id,
-      url: targetUrl,
-    });
+    await chrome.tabs.create(createProperties);
   },
-  async duplicate() {
-    const activeTab: Tab = await chromeTabs.getActiveTab();
-
-    await chrome.tabs.duplicate(activeTab.id);
+  async duplicate(): Promise<void> {
+    const activeTab: Tab | undefined = await chromeTabs.getActiveTab();
+    if (activeTab && typeof activeTab.id === 'number') {
+      await chrome.tabs.duplicate(activeTab.id);
+    }
   },
-  getActiveTab(): Promise<Tab> {
+  getActiveTab(): Promise<Tab | undefined> {
     return new Promise((resolve) => {
       chrome.tabs.query({active: true, currentWindow: true}, function(tabs: Tab[]) {
         resolve(tabs[0]);
@@ -55,6 +67,9 @@ export const chromeTabs = {
     });
   },
   reload(tab: Tab, discardCache = false): void {
-    chrome.tabs.reload(tab.id, {bypassCache: discardCache});
+    if (typeof tab.id === 'number') {
+      chrome.tabs.reload(tab.id, {bypassCache: discardCache});
+    }
   },
 };
+
