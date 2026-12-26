@@ -39,6 +39,12 @@ describe('LibOption - loading and options management', () => {
     expect(libOption.getColorCode()).toBe('#FF0000');
   });
 
+  it('should return consistent defaults before storage is loaded', () => {
+    expect(libOption.getLanguage()).toBe('Japanese');
+    expect(libOption.getLineWidth()).toBe(3);
+    expect(libOption.getColorCode()).toBe('#FF0000');
+  });
+
   it('should handle empty string or invalid JSON without crashing', () => {
     libOption.setRawStorageData('');
     expect(libOption.getRawStorageData()).toBe('');

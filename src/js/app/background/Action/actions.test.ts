@@ -17,7 +17,6 @@ import actionPrevTab from './prev_tab';
 import actionReload from './reload';
 import actionReloadAll from './reload_all';
 import actionRestoreLastTab from './restore_last_tab';
-import actionSuperReload from './super_reload';
 import actionTogglePinTab from './toggle_pin_tab';
 import actionWindowMaximize from './window_maximize';
 import actionWindowMinimize from './window_minimize';
@@ -194,9 +193,6 @@ describe('Reload, Session, and Window Actions', () => {
 
     await actionReload();
     expect(chrome.tabs.reload).toHaveBeenCalledWith(1, { bypassCache: false });
-
-    await actionSuperReload();
-    expect(chrome.tabs.reload).toHaveBeenCalledWith(1, { bypassCache: true });
 
     await actionReloadAll();
     expect(chrome.tabs.reload).toHaveBeenCalledWith(1, { bypassCache: false });

@@ -1,5 +1,5 @@
 import {GestureOptions} from '../../types/common';
-import {isSafeUrl} from '../backgroundActions';
+import {isSafeUrl} from '../../url';
 import {chromeTabs} from '../chrome-wrapper/chromeTabs';
 
 export default async (options: GestureOptions): Promise<void> => {

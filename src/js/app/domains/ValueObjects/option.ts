@@ -1,9 +1,36 @@
+import {GESTURE_DEFAULT_MAP, GestureId, LanguageCode} from '../../gestures';
+
+export const DEFAULT_OPTION_VALUES = {
+  actionTextOn: true,
+  colorCode: '#FF0000',
+  commandTextOn: true,
+  enabled: true,
+  language: 'Japanese' as LanguageCode,
+  lineWidth: 3,
+  trailOn: true,
+};
+
+const getGesture = (value: Record<string, unknown>, id: GestureId): string => {
+  const raw = value[id];
+  return typeof raw === 'string' && /^[RDLU]*$/.test(raw) ? raw : GESTURE_DEFAULT_MAP[id];
+};
+
+const parseLineWidth = (raw: unknown): number => {
+  const parsed = typeof raw === 'number'
+    ? raw
+    : typeof raw === 'string'
+      ? parseInt(raw, 10)
+      : NaN;
+  const isValid = Number.isInteger(parsed) && parsed >= 1 && parsed <= 50;
+  return isValid ? parsed : DEFAULT_OPTION_VALUES.lineWidth;
+};
+
 /**
- *
+ * オプション設定ドメインオブジェクト
  */
 class Option {
   public readonly enabled: boolean;
-  public readonly language: string;
+  public readonly language: LanguageCode;
   public readonly colorCode: string;
   public readonly lineWidth: number;
   public readonly commandTextOn: boolean;
@@ -33,75 +60,67 @@ class Option {
   public readonly gestureCloseAll: string;
   public readonly gestureOpenOption: string;
   public readonly gestureOpenExtension: string;
-  // public readonly gestureRestart: string;
   public readonly gestureWindowMaximize: string;
   public readonly gestureWindowMinimize: string;
   public readonly gestureWindowNormalize: string;
 
   /**
-     *
-     * @param {any} value
-     */
-  constructor(value) {
-    this.enabled = typeof value.enabled === 'boolean' ? value.enabled : true;
+   * @param {Record<string, unknown>} value
+   */
+  constructor(value: Record<string, unknown> = {}) {
+    const d = DEFAULT_OPTION_VALUES;
+    const isHex = typeof value.color_code === 'string' && /^#([0-9a-fA-F]{3}){1,2}$/.test(
+      value.color_code,
+    );
+    this.enabled = typeof value.enabled === 'boolean' ? value.enabled : d.enabled;
     this.language =
-      value.language === 'English' || value.language === 'Japanese'
-        ? value.language
-        : 'Japanese';
-    const isHexColor =
-      typeof value.color_code === 'string' && /^#([0-9a-fA-F]{3}){1,2}$/.test(value.color_code);
-    this.colorCode = isHexColor ? value.color_code : '#FF0000';
+      value.language === 'English' || value.language === 'Japanese' ? value.language : d.language;
+    this.colorCode = isHex ? (value.color_code as string) : d.colorCode;
+    this.lineWidth = parseLineWidth(value.line_width);
+    this.commandTextOn =
+      typeof value.command_text_on === 'boolean' ? value.command_text_on : d.commandTextOn;
+    this.actionTextOn =
+      typeof value.action_text_on === 'boolean' ? value.action_text_on : d.actionTextOn;
+    this.trailOn = typeof value.trail_on === 'boolean' ? value.trail_on : d.trailOn;
 
-    const parsedLineWidth = typeof value.line_width === 'number'
-      ? value.line_width
-      : typeof value.line_width === 'string'
-        ? parseInt(value.line_width, 10)
-        : NaN;
-    const isValidWidth =
-      Number.isInteger(parsedLineWidth) && parsedLineWidth >= 1 && parsedLineWidth <= 50;
-    this.lineWidth = isValidWidth ? parsedLineWidth : 3;
-    this.commandTextOn = typeof value.command_text_on === 'boolean' ? value.command_text_on : true;
-    this.actionTextOn = typeof value.action_text_on === 'boolean' ? value.action_text_on : true;
-    this.trailOn = typeof value.trail_on === 'boolean' ? value.trail_on : true;
-
-    const parseGesture = (val: unknown, defaultValue: string): string =>
-      typeof val === 'string' && /^[RDLU]*$/.test(val) ? val : defaultValue;
-
-    this.gestureCloseTab = parseGesture(value.gesture_close_tab, '');
-    this.gestureCloseTabWithoutPinned = parseGesture(value.gesture_close_tab_without_pinned, 'DR');
-    this.gestureNewTab = parseGesture(value.gesture_new_tab, 'D');
-    this.gestureNewTabBackground = parseGesture(value.gesture_new_tab_background, '');
-    this.gestureDuplicateTab = parseGesture(value.gesture_duplicate_tab, '');
-    this.gesturePinTab = parseGesture(value.gesture_pin_tab, '');
-    this.gestureReload = parseGesture(value.gesture_reload, 'DU');
-    this.gestureForward = parseGesture(value.gesture_forward, 'R');
-    this.gestureBack = parseGesture(value.gesture_back, 'L');
-    this.gestureScrollTop = parseGesture(value.gesture_scroll_top, '');
-    this.gestureScrollBottom = parseGesture(value.gesture_scroll_bottom, '');
-    this.gestureLastTab = parseGesture(value.gesture_last_tab, '');
-    this.gestureReloadAll = parseGesture(value.gesture_reload_all, '');
-    this.gestureNextTab = parseGesture(value.gesture_next_tab, '');
-    this.gesturePrevTab = parseGesture(value.gesture_prev_tab, '');
-    this.gestureCloseRightTabWithoutPinned =
-      parseGesture(value.gesture_close_right_tab_without_pinned, '');
-    this.gestureCloseRightTab = parseGesture(value.gesture_close_right_tab, '');
-    this.gestureCloseLeftTabWithoutPinned =
-      parseGesture(value.gesture_close_left_tab_without_pinned, '');
-    this.gestureCloseLeftTab = parseGesture(value.gesture_close_left_tab, '');
-    this.gestureCloseAllBackground = parseGesture(value.gesture_close_all_background, '');
-    this.gestureCloseAll = parseGesture(value.gesture_close_all, '');
-    this.gestureOpenOption = parseGesture(value.gesture_open_option, 'RDLU');
-    this.gestureOpenExtension = parseGesture(value.gesture_open_extension, 'RDL');
-
-    this.gestureWindowMaximize = parseGesture(value.gesture_window_maximize, '');
-    this.gestureWindowMinimize = parseGesture(value.gesture_window_minimize, '');
-    this.gestureWindowNormalize = parseGesture(value.gesture_window_normalize, '');
+    this.gestureCloseTab = getGesture(value, 'gesture_close_tab');
+    this.gestureCloseTabWithoutPinned = getGesture(value, 'gesture_close_tab_without_pinned');
+    this.gestureNewTab = getGesture(value, 'gesture_new_tab');
+    this.gestureNewTabBackground = getGesture(value, 'gesture_new_tab_background');
+    this.gestureDuplicateTab = getGesture(value, 'gesture_duplicate_tab');
+    this.gesturePinTab = getGesture(value, 'gesture_pin_tab');
+    this.gestureReload = getGesture(value, 'gesture_reload');
+    this.gestureForward = getGesture(value, 'gesture_forward');
+    this.gestureBack = getGesture(value, 'gesture_back');
+    this.gestureScrollTop = getGesture(value, 'gesture_scroll_top');
+    this.gestureScrollBottom = getGesture(value, 'gesture_scroll_bottom');
+    this.gestureLastTab = getGesture(value, 'gesture_last_tab');
+    this.gestureReloadAll = getGesture(value, 'gesture_reload_all');
+    this.gestureNextTab = getGesture(value, 'gesture_next_tab');
+    this.gesturePrevTab = getGesture(value, 'gesture_prev_tab');
+    this.gestureCloseRightTabWithoutPinned = getGesture(
+      value,
+      'gesture_close_right_tab_without_pinned',
+    );
+    this.gestureCloseRightTab = getGesture(value, 'gesture_close_right_tab');
+    this.gestureCloseLeftTabWithoutPinned = getGesture(
+      value,
+      'gesture_close_left_tab_without_pinned',
+    );
+    this.gestureCloseLeftTab = getGesture(value, 'gesture_close_left_tab');
+    this.gestureCloseAllBackground = getGesture(value, 'gesture_close_all_background');
+    this.gestureCloseAll = getGesture(value, 'gesture_close_all');
+    this.gestureOpenOption = getGesture(value, 'gesture_open_option');
+    this.gestureOpenExtension = getGesture(value, 'gesture_open_extension');
+    this.gestureWindowMaximize = getGesture(value, 'gesture_window_maximize');
+    this.gestureWindowMinimize = getGesture(value, 'gesture_window_minimize');
+    this.gestureWindowNormalize = getGesture(value, 'gesture_window_normalize');
   }
 
   /**
-     * @return {object}
-     */
-  public serialize(): object {
+   * @return {object}
+   */
+  public serialize(): Record<string, unknown> {
     return {
       action_text_on: this.actionTextOn,
       color_code: this.colorCode,
@@ -138,13 +157,12 @@ class Option {
       language: this.language,
       line_width: this.lineWidth,
       trail_on: this.trailOn,
-      // gesture_restart: '',
     };
   }
 
   /**
-     * @return {string}
-     */
+   * @return {string}
+   */
   public toJson(): string {
     return JSON.stringify(this.serialize());
   }

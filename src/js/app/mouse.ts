@@ -1,3 +1,5 @@
+import {normalizeSafeHttpUrl} from './url';
+
 export interface HTMLChildElement extends HTMLLinkElement {
   parentElement: HTMLLinkElement;
 }
@@ -52,24 +54,11 @@ class Mouse {
       rawHref = parentLinkElement.href;
     }
 
-    if (typeof rawHref !== 'string' || !rawHref) {
-      return null;
-    }
-
-    try {
-      const baseUrl =
-        typeof window !== 'undefined' && window.location
-          ? window.location.href
-          : undefined;
-      const parsedUrl = new URL(rawHref, baseUrl);
-      if (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') {
-        return parsedUrl.href;
-      }
-    } catch {
-      // Invalid URL
-    }
-
-    return null;
+    const baseUrl =
+      typeof window !== 'undefined' && window.location
+        ? window.location.href
+        : undefined;
+    return normalizeSafeHttpUrl(rawHref, baseUrl);
   }
 
 
