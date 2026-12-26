@@ -76,9 +76,14 @@ const buildSummaryTable = (total, thresholds) => {
     const metric = total?.[key];
     const threshold = thresholds?.[key];
     const thresholdText = typeof threshold === 'number' ? `${threshold}%` : '-';
-    lines.push(
-      `| ${label} | ${formatPct(metric)} | ${formatCount(metric)} | ${thresholdText} | ${formatStatus(metric, threshold)} |`,
-    );
+    const row = [
+      label,
+      formatPct(metric),
+      formatCount(metric),
+      thresholdText,
+      formatStatus(metric, threshold),
+    ];
+    lines.push(`| ${row.join(' | ')} |`);
   }
 
   return lines.join('\n');
@@ -122,9 +127,14 @@ const buildIncompleteFilesSection = (summary) => {
   ];
 
   for (const { data, relativePath } of files) {
-    lines.push(
-      `| \`${relativePath}\` | ${formatPct(data.statements)} | ${formatPct(data.branches)} | ${formatPct(data.functions)} | ${formatPct(data.lines)} |`,
-    );
+    const row = [
+      `\`${relativePath}\``,
+      formatPct(data.statements),
+      formatPct(data.branches),
+      formatPct(data.functions),
+      formatPct(data.lines),
+    ];
+    lines.push(`| ${row.join(' | ')} |`);
   }
 
   lines.push('', '</details>');

@@ -3,44 +3,59 @@ import Tab = chrome.tabs.Tab;
 
 export const chromeTabs = {
   activate(tab: Tab): void {
-    chrome.tabs.update(tab.id, {active: true});
+    if (tab.id !== undefined) {
+      void chrome.tabs.update(tab.id, {active: true});
+    }
   },
   close(tab: Tab | Tab[]): void {
     if (Array.isArray(tab)) {
-      const removeTabIds: number[] = tab.map((tab) => tab.id);
-      chrome.tabs.remove(removeTabIds);
-    } else {
-      chrome.tabs.remove(tab.id);
+      const removeTabIds = tab
+        .map((item) => item.id)
+        .filter((id): id is number => id !== undefined);
+      if (removeTabIds.length > 0) {
+        void chrome.tabs.remove(removeTabIds);
+      }
+    } else if (tab.id !== undefined) {
+      void chrome.tabs.remove(tab.id);
     }
   },
-  async createActiveRight(url: null | string = null, active = true) {
-    const activeTab: Tab = await chromeTabs.getActiveTab();
+  async createActiveRight(url: null | string = null, active = true): Promise<void> {
+    const activeTab = await chromeTabs.getActiveTab();
+    if (!activeTab) {
+      return;
+    }
     const indexOfAppendingTab: number = activeTab.index + 1;
-    const targetUrl: string | null = isSafeTabUrl(url) ? url : null;
+    const targetUrl: string | undefined = url && isSafeTabUrl(url) ? url : undefined;
 
     await chrome.tabs.create({
-      active: active,
+      active,
       index: indexOfAppendingTab,
       openerTabId: activeTab.id,
       url: targetUrl,
     });
   },
-  async createLast(url: null | string = null, active = true) {
-    const activeTab: Tab = await chromeTabs.getActiveTab();
-    const targetUrl: string | null = isSafeTabUrl(url) ? url : null;
+  async createLast(url: null | string = null, active = true): Promise<void> {
+    const activeTab = await chromeTabs.getActiveTab();
+    if (!activeTab) {
+      return;
+    }
+    const targetUrl: string | undefined = url && isSafeTabUrl(url) ? url : undefined;
 
     await chrome.tabs.create({
-      active: active,
+      active,
       openerTabId: activeTab.id,
       url: targetUrl,
     });
   },
-  async duplicate() {
-    const activeTab: Tab = await chromeTabs.getActiveTab();
+  async duplicate(): Promise<void> {
+    const activeTab = await chromeTabs.getActiveTab();
+    if (activeTab?.id === undefined) {
+      return;
+    }
 
     await chrome.tabs.duplicate(activeTab.id);
   },
-  getActiveTab(): Promise<Tab> {
+  getActiveTab(): Promise<Tab | undefined> {
     return new Promise((resolve) => {
       chrome.tabs.query({active: true, currentWindow: true}, function(tabs: Tab[]) {
         resolve(tabs[0]);
@@ -55,6 +70,8 @@ export const chromeTabs = {
     });
   },
   reload(tab: Tab, discardCache = false): void {
-    chrome.tabs.reload(tab.id, {bypassCache: discardCache});
+    if (tab.id !== undefined) {
+      void chrome.tabs.reload(tab.id, {bypassCache: discardCache});
+    }
   },
 };

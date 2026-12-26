@@ -83,3 +83,10 @@ describe('Mouse - getHref', () => {
     expect(Mouse.getHref(objectEvent)).toBeNull();
   });
 });
+
+describe('Mouse - getHref non-Element guards', () => {
+  it('returns null for null or non-Element targets without closest()', () => {
+    expect(Mouse.getHref({ target: null } as unknown as MouseEvent)).toBeNull();
+    expect(Mouse.getHref({ target: {} } as unknown as MouseEvent)).toBeNull();
+  });
+});

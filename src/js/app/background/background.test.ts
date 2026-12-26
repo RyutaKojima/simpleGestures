@@ -2,113 +2,165 @@ type MessageListener = (
   request: unknown,
   sender: unknown,
   sendResponse: (r?: unknown) => void,
-) => void;
+) => boolean | void;
 type InstalledListener = (details: { reason: string }) => void;
 
 let onMessageListener: MessageListener;
 let onInstalledListener: InstalledListener;
 
-const setupBackgroundMocks = async (): Promise<void> => {
+const flushAsync = async (): Promise<void> => {
+  await Promise.resolve();
+  await Promise.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
+const setupBackgroundMocks = async (options: {
+  hasSessionStorage?: boolean;
+  lastError?: { message: string };
+} = {}): Promise<Record<string, unknown>> => {
   jest.resetModules();
+  const sessionStore: Record<string, unknown> = {};
+  const sessionArea =
+    options.hasSessionStorage === false
+      ? undefined
+      : {
+        get: jest.fn((key: string, cb: (result: Record<string, unknown>) => void) => {
+          cb({[key]: sessionStore[key]});
+        }),
+        set: jest.fn((items: Record<string, unknown>, cb?: () => void) => {
+          Object.assign(sessionStore, items);
+          cb?.();
+        }),
+      };
 
   globalThis.chrome = {
     runtime: {
-      getURL: jest.fn((path) => `chrome-extension://id/${path}`),
+      getURL: jest.fn((p: string) => `chrome-extension://id/${p}`),
+      lastError: options.lastError,
       onInstalled: {
-        addListener: jest.fn((listener) => {
+        addListener: jest.fn((listener: InstalledListener) => {
           onInstalledListener = listener;
         }),
       },
       onMessage: {
-        addListener: jest.fn((listener) => {
+        addListener: jest.fn((listener: MessageListener) => {
           onMessageListener = listener;
         }),
       },
       openOptionsPage: jest.fn().mockResolvedValue(undefined),
     },
+    storage: sessionArea ? {session: sessionArea} : {},
     tabs: {
-      create: jest.fn().mockResolvedValue({ id: 1 }),
-      query: jest.fn((q, cb) => cb([{ active: true, id: 1, index: 0 }])),
+      create: jest.fn().mockResolvedValue({id: 1}),
+      query: jest.fn((_q, cb: (tabs: chrome.tabs.Tab[]) => void) =>
+        cb([{active: true, id: 1, index: 0} as chrome.tabs.Tab]),
+      ),
       remove: jest.fn(),
     },
   } as unknown as typeof chrome;
 
   await import('./background');
+  return sessionStore;
 };
 
 describe('background script - message handlers', () => {
-  beforeEach(setupBackgroundMocks);
+  beforeEach(() => setupBackgroundMocks());
+  afterEach(() => jest.restoreAllMocks());
 
-  it('should register listeners on load', () => {
+  it('should register listeners and handle executeAction synchronously', () => {
     expect(onMessageListener).toBeDefined();
     expect(onInstalledListener).toBeDefined();
-  });
 
-  it('should handle executeAction message', () => {
     const sendResponse = jest.fn();
-    onMessageListener(
-      { event: 'close_tab', msg: 'executeAction' },
+    const keepOpen = onMessageListener(
+      {event: 'close_tab', href: null, msg: 'executeAction'},
       {},
       sendResponse,
     );
-    expect(sendResponse).toHaveBeenCalledWith({ wasExecuted: true });
+    expect(keepOpen).toBeUndefined();
+    expect(sendResponse).toHaveBeenCalledWith({wasExecuted: true});
   });
 
-  it('should handle nextMenuSkip state transitions', () => {
+  it('should persist nextMenuSkip in chrome.storage.session and return true', async () => {
     const sendResponse = jest.fn();
+    expect(onMessageListener({msg: 'nextMenuSkipGet'}, {}, sendResponse)).toBe(true);
+    await flushAsync();
+    expect(sendResponse).toHaveBeenCalledWith({nextMenuSkip: false});
 
-    onMessageListener({ msg: 'nextMenuSkipGet' }, {}, sendResponse);
-    expect(sendResponse).toHaveBeenCalledWith({ nextMenuSkip: false });
-
-    onMessageListener({ msg: 'nextMenuSkipOn' }, {}, sendResponse);
-
+    expect(onMessageListener({msg: 'nextMenuSkipOn'}, {}, sendResponse)).toBe(true);
+    await flushAsync();
     sendResponse.mockClear();
-    onMessageListener({ msg: 'nextMenuSkipGet' }, {}, sendResponse);
-    expect(sendResponse).toHaveBeenCalledWith({ nextMenuSkip: true });
+    onMessageListener({msg: 'nextMenuSkipGet'}, {}, sendResponse);
+    await flushAsync();
+    expect(sendResponse).toHaveBeenCalledWith({nextMenuSkip: true});
 
-    onMessageListener({ msg: 'nextMenuSkipOff' }, {}, sendResponse);
+    expect(onMessageListener({msg: 'nextMenuSkipOff'}, {}, sendResponse)).toBe(true);
+    await flushAsync();
     sendResponse.mockClear();
-    onMessageListener({ msg: 'nextMenuSkipGet' }, {}, sendResponse);
-    expect(sendResponse).toHaveBeenCalledWith({ nextMenuSkip: false });
+    onMessageListener({msg: 'nextMenuSkipGet'}, {}, sendResponse);
+    await flushAsync();
+    expect(sendResponse).toHaveBeenCalledWith({nextMenuSkip: false});
   });
 
-  it('should handle unknown messages', () => {
+  it('should safely handle unknown, prototype, and invalid requests', () => {
     const sendResponse = jest.fn();
-    onMessageListener({ msg: 'unknown' }, {}, sendResponse);
-    expect(sendResponse).toHaveBeenCalledWith({ message: 'unknown command' });
-  });
-
-  it('should safely handle prototype properties and invalid requests', () => {
-    const sendResponse = jest.fn();
-
-    // Prototype properties
-    ['toString', 'constructor', 'hasOwnProperty', '__proto__'].forEach((prop) => {
+    ['unknown', 'toString', 'constructor', 'hasOwnProperty', '__proto__'].forEach((msg) => {
       sendResponse.mockClear();
-      onMessageListener({ msg: prop }, {}, sendResponse);
-      expect(sendResponse).toHaveBeenCalledWith({ message: 'unknown command' });
+      onMessageListener({msg}, {}, sendResponse);
+      expect(sendResponse).toHaveBeenCalledWith({message: 'unknown command'});
     });
 
-    // Null/undefined/invalid requests
-    [null, undefined, {}, { msg: 123 }].forEach((req) => {
+    [null, undefined, {}, {msg: 123}].forEach((req) => {
       sendResponse.mockClear();
       expect(() => onMessageListener(req, {}, sendResponse)).not.toThrow();
-      expect(sendResponse).toHaveBeenCalledWith({ message: 'unknown command' });
+      expect(sendResponse).toHaveBeenCalledWith({message: 'unknown command'});
     });
   });
 });
 
-describe('background script - install handler', () => {
-  beforeEach(setupBackgroundMocks);
+describe('background script - fallback and install handler', () => {
+  afterEach(() => jest.restoreAllMocks());
 
-  it('should open options page on install', async () => {
-    onInstalledListener({ reason: 'install' });
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(chrome.runtime.openOptionsPage).toHaveBeenCalled();
+  it('should fallback to memory when chrome.storage.session is unavailable', async () => {
+    await setupBackgroundMocks({hasSessionStorage: false});
+    const sendResponse = jest.fn();
+    onMessageListener({msg: 'nextMenuSkipOn'}, {}, sendResponse);
+    await flushAsync();
+    sendResponse.mockClear();
+    onMessageListener({msg: 'nextMenuSkipGet'}, {}, sendResponse);
+    await flushAsync();
+    expect(sendResponse).toHaveBeenCalledWith({nextMenuSkip: true});
   });
 
-  it('should not open options page on update', async () => {
-    onInstalledListener({ reason: 'update' });
-    await new Promise((resolve) => setTimeout(resolve, 10));
+  it('should handle chrome.runtime.lastError on session storage', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation();
+    await setupBackgroundMocks({lastError: {message: 'session error'}});
+    const sendResponse = jest.fn();
+    onMessageListener({msg: 'nextMenuSkipOn'}, {}, sendResponse);
+    await flushAsync();
+    expect(errorSpy).toHaveBeenCalledWith('session error');
+
+    sendResponse.mockClear();
+    onMessageListener({msg: 'nextMenuSkipGet'}, {}, sendResponse);
+    await flushAsync();
+    expect(sendResponse).toHaveBeenCalledWith({nextMenuSkip: true});
+  });
+
+  it('should open options page on install and log errors', async () => {
+    await setupBackgroundMocks();
+    onInstalledListener({reason: 'install'});
+    await flushAsync();
+    expect(chrome.runtime.openOptionsPage).toHaveBeenCalled();
+
+    (chrome.runtime.openOptionsPage as jest.Mock).mockClear();
+    onInstalledListener({reason: 'update'});
+    await flushAsync();
     expect(chrome.runtime.openOptionsPage).not.toHaveBeenCalled();
+
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation();
+    (chrome.runtime.openOptionsPage as jest.Mock).mockRejectedValueOnce(new Error('open failed'));
+    onInstalledListener({reason: 'install'});
+    await flushAsync();
+    expect(errorSpy).toHaveBeenCalled();
   });
 });

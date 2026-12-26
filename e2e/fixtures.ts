@@ -72,7 +72,6 @@ export interface ExtensionFixtures {
 }
 
 export const test = base.extend<ExtensionFixtures>({
-  // eslint-disable-next-line no-empty-pattern
   baseUrl: async ({}, use) => {
     const server = await startTestServer();
     try {
@@ -81,7 +80,6 @@ export const test = base.extend<ExtensionFixtures>({
       await server.close();
     }
   },
-  // eslint-disable-next-line no-empty-pattern
   context: async ({}, use) => {
     if (!fs.existsSync(path.join(EXTENSION_DIR, 'manifest.json'))) {
       throw new Error(

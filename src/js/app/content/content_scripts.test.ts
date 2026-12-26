@@ -192,3 +192,44 @@ describe('ContentScripts - actions execution', () => {
     expect(parent.scrollTo).toHaveBeenCalledWith(0, expect.any(Number));
   });
 });
+
+describe('ContentScripts - NaN and null guards', () => {
+  let contentScripts: ContentScripts;
+
+  beforeEach(() => {
+    ({contentScripts} = createContentScripts());
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('should avoid NaN when body computed height is auto in scrollToBottom', () => {
+    const windowScrollToSpy = jest.spyOn(window, 'scrollTo').mockImplementation();
+    jest.spyOn(window, 'getComputedStyle').mockReturnValue(
+      {height: 'auto'} as CSSStyleDeclaration,
+    );
+    Object.defineProperty(document.body, 'scrollHeight', {
+      configurable: true,
+      value: 1200,
+    });
+
+    contentScripts.scrollToBottom(null);
+    expect(windowScrollToSpy).toHaveBeenCalledWith(0, 1200);
+
+    jest.spyOn(window, 'getComputedStyle').mockReturnValue(
+      {height: '2000px'} as CSSStyleDeclaration,
+    );
+    contentScripts.scrollToBottom(null);
+    expect(windowScrollToSpy).toHaveBeenCalledWith(0, 2000);
+  });
+
+  it('should safely handle null infoDiv/actionNameDiv/commandDiv', () => {
+    expect(() => contentScripts.setStyleForInfoDiv()).not.toThrow();
+    contentScripts.createInfoDiv();
+    document.body.appendChild(contentScripts.infoDiv!);
+    contentScripts.actionNameDiv = null;
+    contentScripts.commandDiv = null;
+    expect(() => contentScripts.drawText('R', 'Right')).not.toThrow();
+  });
+});

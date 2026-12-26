@@ -1,5 +1,3 @@
-/* eslint-disable  @typescript-eslint/no-explicit-any */
-
 import Option, {DEFAULT_OPTION_VALUES} from './domains/ValueObjects/option';
 import {GESTURE_ID_LIST, LanguageCode} from './gestures';
 import MyStorage from './storage';
@@ -15,10 +13,10 @@ class LibOption {
   OPTION_ID_LIST: string[];
   GESTURE_ID_LIST: string[];
   storage: MyStorage;
-  storageData: string|null;
-  optionsInstance: Option|null;
+  storageData: string | null;
+  optionsInstance: Option | null;
   gestureHash: {
-    [key: string]: string
+    [key: string]: string;
   };
 
   /**
@@ -51,13 +49,11 @@ class LibOption {
     this.gestureHash = {};
   }
 
-
   /**
    * 設定のリセット
    */
   async reset(): Promise<void> {
-    this.storage.clear();
-
+    await this.storage.clear();
     await this.load();
   }
 
@@ -69,7 +65,6 @@ class LibOption {
       this.storageData = await this.storage.load(this.LOCAL_STORAGE_KEY);
     } catch (e) {
       this.storageData = null;
-
       throw e;
     } finally {
       this.setRawStorageData(this.storageData);
@@ -89,7 +84,7 @@ class LibOption {
    * 永続化データを設定
    * @param {string | null} rawStorageData
    */
-  setRawStorageData(rawStorageData: string|null) {
+  setRawStorageData(rawStorageData: string | null): void {
     this.storageData = rawStorageData;
 
     if (!this.storageData || !this.storageData.trim()) {
@@ -117,7 +112,7 @@ class LibOption {
    * ジェスチャ名が存在するかを確認
    *
    * @param {string} paramName
-   * @return {string[]|boolean}
+   * @return {boolean}
    */
   enableGestureParam(paramName: string): boolean {
     return this.GESTURE_ID_LIST.includes(paramName);
@@ -127,7 +122,7 @@ class LibOption {
    * オプション設定値が存在するか確認
    *
    * @param {string} paramName
-   * @return {null|boolean}
+   * @return {boolean}
    */
   paramExists(paramName: string): boolean {
     const camelParamName = snakeToCamel(paramName);
@@ -141,26 +136,31 @@ class LibOption {
    * 設定パラメータ値を取得
    *
    * @param {string} paramName
-   * @param {*} defaultValue
-   * @return {*}
+   * @param {T} defaultValue
+   * @return {T}
    */
-  getParam(paramName: string, defaultValue: any): any {
+  getParam<T>(paramName: string, defaultValue: T): T {
     const camelParamName = snakeToCamel(paramName);
-    return this.optionsInstance !== null &&
+    if (
+      this.optionsInstance !== null &&
       Object.prototype.hasOwnProperty.call(this.optionsInstance, camelParamName)
-      ? this.optionsInstance[camelParamName]
-      : defaultValue;
+    ) {
+      const record = this.optionsInstance as unknown as Record<string, unknown>;
+      return record[camelParamName] as T;
+    }
+    return defaultValue;
   }
 
   /**
    * 設定パラメータ値を設定
    *
    * @param {string} paramName
-   * @param {*} value
+   * @param {unknown} value
    */
-  setParam(paramName: string, value: any): void {
+  setParam(paramName: string, value: unknown): void {
     if (this.paramExists(paramName) || this.enableGestureParam(paramName)) {
-      this.optionsInstance = new Option({...this.optionsInstance.serialize(), [paramName]: value});
+      const current = this.optionsInstance ? this.optionsInstance.serialize() : {};
+      this.optionsInstance = new Option({...current, [paramName]: value});
     }
   }
 
@@ -168,9 +168,9 @@ class LibOption {
    * コマンドからジェスチャ名を取得
    *
    * @param {string} command
-   * @return {*}
+   * @return {null|string}
    */
-  getGestureActionName(command: string): null|string {
+  getGestureActionName(command: string): null | string {
     if (this.gestureHash && Object.prototype.hasOwnProperty.call(this.gestureHash, command)) {
       return this.gestureHash[command];
     }
@@ -191,7 +191,7 @@ class LibOption {
    * @return {boolean}
    */
   isJapanese(): boolean {
-    return (this.getLanguage() === 'Japanese');
+    return this.getLanguage() === 'Japanese';
   }
 
   // noinspection JSUnusedGlobalSymbols
@@ -201,7 +201,7 @@ class LibOption {
    * @return {boolean}
    */
   isEnglish(): boolean {
-    return (this.getLanguage() === 'English');
+    return this.getLanguage() === 'English';
   }
 
   /**
@@ -259,14 +259,14 @@ class LibOption {
   /**
    * すでに同じジェスチャが何かのアクションに設定されている
    *
-   * @param {string} gesture
+   * @param {string|null|undefined} gesture
    * @return {false|string}
    */
-  isGestureAlreadyExist(gesture: string|null|undefined): false|string {
+  isGestureAlreadyExist(gesture: string | null | undefined): false | string {
     if (!gesture) {
       return false;
     }
-    let actionName: string|boolean = false;
+    let actionName: string | false = false;
 
     this.GESTURE_ID_LIST.forEach((key: string) => {
       const setText = this.getParam(key, '');
@@ -282,9 +282,12 @@ class LibOption {
   /**
    * 永続化する
    */
-  save(): void {
+  async save(): Promise<void> {
+    if (!this.optionsInstance) {
+      return;
+    }
     const saveRawData: string = this.optionsInstance.toJson();
-    this.storage.save(this.LOCAL_STORAGE_KEY, saveRawData);
+    await this.storage.save(this.LOCAL_STORAGE_KEY, saveRawData);
   }
 }
 

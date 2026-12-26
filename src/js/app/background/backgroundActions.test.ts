@@ -1,9 +1,9 @@
-import { backgroundActions, isSafeUrl } from './backgroundActions';
+import {backgroundActions, isSafeUrl} from './backgroundActions';
 
 const setupMocks = () => {
   globalThis.chrome = {
     runtime: {
-      getURL: jest.fn((path) => `chrome-extension://id/${path}`),
+      getURL: jest.fn((path: string) => `chrome-extension://id/${path}`),
       openOptionsPage: jest.fn().mockResolvedValue(undefined),
     },
     sessions: {
@@ -13,15 +13,17 @@ const setupMocks = () => {
       create: jest.fn(),
       duplicate: jest.fn(),
       query: jest.fn(
-        (queryInfo, callback) =>
-          callback([{ active: true, id: 1, index: 0, pinned: false }]),
+        (_queryInfo, callback: (tabs: chrome.tabs.Tab[]) => void) =>
+          callback([{active: true, id: 1, index: 0, pinned: false} as chrome.tabs.Tab]),
       ),
       reload: jest.fn(),
       remove: jest.fn(),
       update: jest.fn(),
     },
     windows: {
-      getCurrent: jest.fn((callback) => callback({ id: 1 })),
+      getCurrent: jest.fn((callback: (w: chrome.windows.Window) => void) =>
+        callback({alwaysOnTop: false, focused: true, id: 1, incognito: false}),
+      ),
       update: jest.fn(),
     },
   } as unknown as typeof chrome;
@@ -29,6 +31,7 @@ const setupMocks = () => {
 
 describe('backgroundActions', () => {
   beforeEach(setupMocks);
+  afterEach(() => jest.restoreAllMocks());
 
   it('should return true for valid registered background actions', () => {
     expect(backgroundActions('close_tab')).toBe(true);
@@ -42,6 +45,16 @@ describe('backgroundActions', () => {
     expect(backgroundActions('toString')).toBe(false);
     expect(backgroundActions(123 as unknown as string)).toBe(false);
     expect(backgroundActions(null as unknown as string)).toBe(false);
+  });
+
+  it('should catch and log rejected async background actions', async () => {
+    const error = new Error('action failed');
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation();
+    (chrome.runtime.openOptionsPage as jest.Mock).mockRejectedValueOnce(error);
+
+    expect(backgroundActions('open_option')).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(errorSpy).toHaveBeenCalledWith(error);
   });
 });
 
@@ -64,14 +77,14 @@ describe('URL Validation and Sanitization', () => {
     backgroundActions('new_tab', 'javascript:alert(1)');
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(chrome.tabs.create).toHaveBeenCalledWith(
-      expect.objectContaining({ active: true, url: null }),
+      expect.objectContaining({active: true, url: undefined}),
     );
 
     (chrome.tabs.create as jest.Mock).mockClear();
     backgroundActions('new_tab', 'https://example.com');
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(chrome.tabs.create).toHaveBeenCalledWith(
-      expect.objectContaining({ active: true, url: 'https://example.com' }),
+      expect.objectContaining({active: true, url: 'https://example.com'}),
     );
   });
 });

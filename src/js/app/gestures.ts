@@ -33,6 +33,12 @@ export type GestureId =
   | 'gesture_window_minimize'
   | 'gesture_window_normalize';
 
+export type GestureActionCode = GestureId extends `gesture_${infer Code}` ? Code : never;
+
+export type ContentActionCode = 'back' | 'forward' | 'scroll_bottom' | 'scroll_top' | 'stop';
+
+export type BackgroundActionCode = Exclude<GestureActionCode, ContentActionCode> | 'restart';
+
 export type GestureOptionKey =
   | 'gestureBack'
   | 'gestureCloseAll'

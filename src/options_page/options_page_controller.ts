@@ -35,7 +35,7 @@ const setElementDisplay = (element: HTMLElement | null, display: string): void =
 };
 
 const saveOptions = (state: OptionsPageState): void => {
-  state.option.save();
+  void state.option.save().catch(console.error);
 };
 
 const createGestureTableRow = (def: GestureDefinition): HTMLTableRowElement => {
@@ -457,20 +457,24 @@ const registerGeneralOptionEvents = (state: OptionsPageState): void => {
   });
 };
 
+const handleAllReset = async (state: OptionsPageState, event: Event): Promise<void> => {
+  if (!event.isTrusted) {
+    return;
+  }
+  if (window.confirm(lang.confirmOptionReset[state.option.getLanguage()])) {
+    await state.option.reset();
+    reflectOptionSettingsOnScreen(state);
+    reflectSelectedLanguageToScreen(state);
+  }
+};
+
 const registerEventForAllReset = (state: OptionsPageState): void => {
   const resetAllButton = document.getElementById('reset_all');
   if (!resetAllButton) {
     return;
   }
-  resetAllButton.addEventListener('click', async (event) => {
-    if (!event.isTrusted) {
-      return;
-    }
-    if (window.confirm(lang.confirmOptionReset[state.option.getLanguage()])) {
-      await state.option.reset();
-      reflectOptionSettingsOnScreen(state);
-      reflectSelectedLanguageToScreen(state);
-    }
+  resetAllButton.addEventListener('click', (event) => {
+    void handleAllReset(state, event).catch(console.error);
   }, {signal: state.abortController.signal});
 };
 
