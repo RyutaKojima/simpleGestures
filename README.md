@@ -4,10 +4,9 @@
 
 ====
 
-[![Lint pass](https://github.com/RyutaKojima/simpleGestures/workflows/Lint%20check%20CI/badge.svg)](https://github.com/RyutaKojima/simpleGestures/actions?query=workflow%3A%22Lint+check+CI%22)
-[![Maintainability](https://api.codeclimate.com/v1/badges/3d52042de99c11e3f8b4/maintainability)](https://codeclimate.com/github/RyutaKojima/simpleGestures/maintainability)
-[![codebeat badge](https://codebeat.co/badges/56ecd007-3c77-4e5e-8494-71a98599c99d)](https://codebeat.co/projects/github-com-ryutakojima-simplegestures-master)
-[![Codacy Badge](https://api.codacy.com/project/badge/Grade/4876517adbac48fcaa149e28614cbe07)](https://app.codacy.com/app/RyutaKojima/simpleGestures?utm_source=github.com&utm_medium=referral&utm_content=RyutaKojima/simpleGestures&utm_campaign=Badge_Grade_Settings)
+[![Build](https://github.com/RyutaKojima/simpleGestures/actions/workflows/build.yml/badge.svg)](https://github.com/RyutaKojima/simpleGestures/actions/workflows/build.yml)
+[![Lint check CI](https://github.com/RyutaKojima/simpleGestures/actions/workflows/lint.yml/badge.svg)](https://github.com/RyutaKojima/simpleGestures/actions/workflows/lint.yml)
+[![E2E Test CI](https://github.com/RyutaKojima/simpleGestures/actions/workflows/e2e.yml/badge.svg)](https://github.com/RyutaKojima/simpleGestures/actions/workflows/e2e.yml)
 
 # Overview (概要)
 
@@ -24,25 +23,44 @@ simpleGestures is GoogleChrome extension that adds a simple mouse gesture.
 
 1. clone source
 
-```
+```bash
 git clone git@github.com:RyutaKojima/simpleGestures.git
 ```
 
 2. package install
 
-```
+```bash
 pnpm install
 ```
 
-3. Check Style Guide
+3. Check Style Guide & Types
 
-```
+```bash
 pnpm lint:all
+pnpm spell-check
 ```
 
-4. Build
+4. Unit Tests & Coverage
 
+```bash
+pnpm test
+pnpm test:coverage
+pnpm test:coverage:report
 ```
+
+5. E2E Tests (Playwright / Chromium)
+
+```bash
+# 初回のみ
+pnpm test:e2e:install
+
+# 本番ビルドと実 Chromium での E2E テストを実行
+pnpm test:e2e
+```
+
+6. Build
+
+```bash
 pnpm build:clean
 ```
 

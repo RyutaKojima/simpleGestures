@@ -1,53 +1,73 @@
-import typescriptEslint from "@typescript-eslint/eslint-plugin";
-import simpleImportSort from "eslint-plugin-simple-import-sort";
-import typescriptSortKeys from "eslint-plugin-typescript-sort-keys";
-import sortKeysFix from "eslint-plugin-sort-keys-fix";
-import sortDestructureKeys from "eslint-plugin-sort-destructure-keys";
-import globals from "globals";
-import tsParser from "@typescript-eslint/parser";
+import typescriptEslint from '@typescript-eslint/eslint-plugin';
+import tsParser from '@typescript-eslint/parser';
+import simpleImportSort from 'eslint-plugin-simple-import-sort';
+import sortDestructureKeys from 'eslint-plugin-sort-destructure-keys';
+import sortKeysFix from 'eslint-plugin-sort-keys-fix';
+import typescriptSortKeys from 'eslint-plugin-typescript-sort-keys';
+import globals from 'globals';
 
-export default [...typescriptEslint.configs["flat/recommended"], {
+const commonPlugins = {
+  'simple-import-sort': simpleImportSort,
+  'sort-destructure-keys': sortDestructureKeys,
+  'sort-keys-fix': sortKeysFix,
+};
 
-    files: [
-      "**/*.js",
-      "**/*.jsx",
-      "**/*.ts",
-      "**/*.tsx",
-    ],
+const commonRules = {
+  eqeqeq: ['error', 'always'],
+  'max-len': ['error', {code: 100}],
+  'max-lines-per-function': ['error', {max: 60}],
+  'simple-import-sort/exports': 'error',
+  'simple-import-sort/imports': 'error',
+  'sort-destructure-keys/sort-destructure-keys': 'error',
+  'sort-keys-fix/sort-keys-fix': 'error',
+};
 
-    plugins: {
-        "simple-import-sort": simpleImportSort,
-        "typescript-sort-keys": typescriptSortKeys,
-        "sort-keys-fix": sortKeysFix,
-        "sort-destructure-keys": sortDestructureKeys,
-    },
+const tsFiles = ['src/**/*.ts', 'e2e/**/*.ts', 'playwright.config.ts'];
+const tsRecommended = typescriptEslint.configs['flat/recommended'].map((config) => ({
+  ...config,
+  files: tsFiles,
+}));
 
+export default [
+  ...tsRecommended,
+  {
+    files: tsFiles,
     languageOptions: {
-        globals: {
-            ...globals.browser,
-        },
-
-        parser: tsParser,
-        ecmaVersion: 2018,
-        sourceType: "module",
+      ecmaVersion: 2020,
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+      },
+      parser: tsParser,
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+      sourceType: 'module',
     },
-
+    plugins: {
+      ...commonPlugins,
+      'typescript-sort-keys': typescriptSortKeys,
+    },
     rules: {
-        "no-unused-vars": "off",
-
-        "max-len": ["error", {
-            code: 100,
-        }],
-
-        "max-lines-per-function": ["error", {
-            max: 60,
-        }],
-
-        "sort-keys-fix/sort-keys-fix": "error",
-        "sort-destructure-keys/sort-destructure-keys": "error",
-        "simple-import-sort/imports": "error",
-        "simple-import-sort/exports": "error",
-        "typescript-sort-keys/interface": "error",
-        "typescript-sort-keys/string-enum": "error",
+      ...commonRules,
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      'no-unused-vars': 'off',
+      'typescript-sort-keys/interface': 'error',
+      'typescript-sort-keys/string-enum': 'error',
     },
-}];
+  },
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      globals: {
+        ...globals.node,
+      },
+      sourceType: 'module',
+    },
+    plugins: commonPlugins,
+    rules: commonRules,
+  },
+];
