@@ -67,7 +67,9 @@ describe('ContentScripts - drawing', () => {
     );
 
     expect(trailCanvas.drawLine).toHaveBeenCalledWith(0, 0, 10, 10);
-    expect(contentScripts.commandDiv!.textContent).toBe('R');
+    expect(contentScripts.commandDiv!.querySelectorAll('svg')).toHaveLength(1);
+    const arrowPath = contentScripts.commandDiv!.querySelector('svg > path');
+    expect(arrowPath?.getAttribute('transform')).toBe('rotate(90 12 12)');
     expect(contentScripts.actionNameDiv!.textContent).toBe('Right');
   });
 
@@ -76,9 +78,10 @@ describe('ContentScripts - drawing', () => {
     document.body.appendChild(contentScripts.infoDiv!);
 
     contentScripts.drawText('R', 'Right');
-    expect(contentScripts.commandDiv!.textContent).toBe('R');
+    expect(contentScripts.commandDiv!.querySelectorAll('svg')).toHaveLength(1);
 
     contentScripts.clearText();
+    expect(contentScripts.commandDiv!.querySelectorAll('svg')).toHaveLength(0);
     expect(contentScripts.commandDiv!.textContent).toBe('');
     expect(contentScripts.actionNameDiv!.textContent).toBe('');
   });

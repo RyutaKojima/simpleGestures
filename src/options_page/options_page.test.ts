@@ -32,9 +32,37 @@ describe('options_page.html', () => {
     expect(optionsHtml).not.toMatch(/<script[^>]+jquery[^>]*>/i);
   });
 
-  it('should not contain inline event handler attributes', () => {
+  it('should not reference Bulma CDN or Flaticon stylesheet', () => {
+    expect(optionsHtml).not.toMatch(/cdnjs\.cloudflare\.com|bulma/i);
+    expect(optionsHtml).not.toMatch(/flaticon\.css/i);
+  });
+
+  it('should not contain inline event handler or style attributes', () => {
     const htmlWithoutComments = optionsHtml.replace(/<!--[\s\S]*?-->/g, '');
     expect(htmlWithoutComments).not.toMatch(/\son[a-z]+\s*=/i);
+    expect(htmlWithoutComments).not.toMatch(/\sstyle\s*=/i);
+  });
+
+  it('should not nest anchor elements inside button elements', () => {
+    const htmlWithoutComments = optionsHtml.replace(/<!--[\s\S]*?-->/g, '');
+    expect(htmlWithoutComments).not.toMatch(/<button\b[^>]*>[\s\S]*?<a\b[\s\S]*?<\/button>/i);
+  });
+});
+
+describe('manifest.json', () => {
+  const manifestPath = path.resolve(__dirname, '../manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+
+  it('should enforce strict style-src without external CDN or unsafe-inline', () => {
+    const csp: string = manifest.content_security_policy.extension_pages;
+    expect(csp).not.toMatch(/cdnjs\.cloudflare\.com/i);
+    expect(csp).not.toMatch(/'unsafe-inline'/i);
+    expect(csp).toContain("style-src 'self'");
+  });
+
+  it('should not inject Flaticon CSS or expose web_accessible_resources', () => {
+    expect(manifest.content_scripts[0].css).toBeUndefined();
+    expect(manifest.web_accessible_resources).toBeUndefined();
   });
 });
 
@@ -145,7 +173,9 @@ describe('options_page.js without jQuery', () => {
     expect(lineWidth.value).toBe('3');
     expect(langJapanese.checked).toBe(true);
     expect(gestureNewTab.style.display).toBe('none');
-    expect(gestureNewTab.parentElement?.querySelector('.views-gesture')?.textContent).toBeTruthy();
+    const viewSpan = gestureNewTab.parentElement?.querySelector('.views-gesture');
+    expect(viewSpan?.querySelectorAll('svg')).toHaveLength(1);
+    expect(viewSpan?.getAttribute('aria-label')).toBe('↓');
 
     // デフォルトでタブ2（ジェスチャ設定）がアクティブ
     const tab2Li = document.getElementById('tab_btn2')?.closest('li');
@@ -212,6 +242,8 @@ describe('options_page.js without jQuery', () => {
 
     expect(gestureInput.value).toBe('');
     expect(viewSpan.textContent).toBe('\u00A0');
+    expect(viewSpan.querySelectorAll('svg')).toHaveLength(0);
+    expect(viewSpan.getAttribute('aria-label')).toBeNull();
     expect(mockLocalSet).toHaveBeenCalled();
     expect(getSavedOptions().gesture_new_tab).toBe('');
   });

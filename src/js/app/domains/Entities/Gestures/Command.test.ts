@@ -31,7 +31,7 @@ describe('Command', () => {
     command.add('D');
     command.add('L');
     command.add('R');
-    expect(command.displayString).toBe('\uf100\uf101\uf102\uf103');
+    expect(command.displayString).toBe('↑↓←→');
     expect(Command.replaceCommandToDisplay('')).toBe('');
   });
 });

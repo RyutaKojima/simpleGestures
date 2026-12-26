@@ -1,3 +1,4 @@
+import {renderCommandArrows} from '../command_arrow';
 import LibOption from '../lib_option';
 import {LineParameter} from '../types/common';
 import TrailCanvas from './trail_canvas';
@@ -76,7 +77,11 @@ class ContentScripts {
 
     if (!this.commandDiv) {
       this.commandDiv = createDivElement('gestureCommandDiv');
-      this.commandDiv.style.fontFamily = 'Flaticon';
+      this.commandDiv.style.display = 'inline-flex';
+      this.commandDiv.style.alignItems = 'center';
+      this.commandDiv.style.justifyContent = 'center';
+      this.commandDiv.style.gap = '4px';
+      this.commandDiv.style.minHeight = '1em';
     }
     if (!this.actionNameDiv) {
       this.actionNameDiv = createDivElement('gestureActionNameDiv');
@@ -181,9 +186,9 @@ class ContentScripts {
 
     const divCommand = document.getElementById(this.commandDiv.id);
     if (this.option.isCommandTextOn()) {
-      divCommand.textContent = commandName;
+      renderCommandArrows(divCommand, commandName);
     } else {
-      divCommand.textContent = '';
+      divCommand.replaceChildren();
     }
   }
 
