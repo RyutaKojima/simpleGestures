@@ -1,6 +1,28 @@
 import {isSafeTabUrl} from '../../url';
 import Tab = chrome.tabs.Tab;
 
+const createTabFromActive = async (
+  url: null | string,
+  active: boolean,
+  withNextIndex: boolean,
+): Promise<void> => {
+  const activeTab = await chromeTabs.getActiveTab();
+  if (!activeTab) {
+    return;
+  }
+  const targetUrl: string | undefined = url && isSafeTabUrl(url) ? url : undefined;
+  const createProperties: chrome.tabs.CreateProperties = {
+    active,
+    openerTabId: activeTab.id,
+    url: targetUrl,
+  };
+  if (withNextIndex) {
+    createProperties.index = activeTab.index + 1;
+  }
+
+  await chrome.tabs.create(createProperties);
+};
+
 export const chromeTabs = {
   activate(tab: Tab): void {
     if (tab.id !== undefined) {
@@ -20,32 +42,10 @@ export const chromeTabs = {
     }
   },
   async createActiveRight(url: null | string = null, active = true): Promise<void> {
-    const activeTab = await chromeTabs.getActiveTab();
-    if (!activeTab) {
-      return;
-    }
-    const indexOfAppendingTab: number = activeTab.index + 1;
-    const targetUrl: string | undefined = url && isSafeTabUrl(url) ? url : undefined;
-
-    await chrome.tabs.create({
-      active,
-      index: indexOfAppendingTab,
-      openerTabId: activeTab.id,
-      url: targetUrl,
-    });
+    await createTabFromActive(url, active, true);
   },
   async createLast(url: null | string = null, active = true): Promise<void> {
-    const activeTab = await chromeTabs.getActiveTab();
-    if (!activeTab) {
-      return;
-    }
-    const targetUrl: string | undefined = url && isSafeTabUrl(url) ? url : undefined;
-
-    await chrome.tabs.create({
-      active,
-      openerTabId: activeTab.id,
-      url: targetUrl,
-    });
+    await createTabFromActive(url, active, false);
   },
   async duplicate(): Promise<void> {
     const activeTab = await chromeTabs.getActiveTab();

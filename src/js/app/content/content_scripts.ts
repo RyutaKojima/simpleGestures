@@ -1,10 +1,22 @@
 import {renderCommandArrows} from '../command_arrow';
+import {ContentActionCode} from '../gestures';
 import LibOption from '../lib_option';
 import {LineParameter} from '../types/common';
 import TrailCanvas from './trail_canvas';
 
+const scrollAncestors = (
+  startTarget: Element | null,
+  scrollElement: (element: Element) => void,
+): void => {
+  let current = startTarget;
+  while (current) {
+    scrollElement(current);
+    current = current.parentElement;
+  }
+};
+
 /**
- * ジェスチャーを描画するキャンバス
+ * コンテンツスクリプト側のジェスチャ表示・オプション管理・アクション実行を管理する
  */
 class ContentScripts {
   infoDiv: null | HTMLDivElement;
@@ -207,66 +219,40 @@ class ContentScripts {
    * @return {undefined}
    */
   exeAction(actionName: string, startTarget: Element | null): boolean {
-    switch (actionName) {
-      case 'back':
-        window.history.back();
-        return true;
+    const actions: Record<ContentActionCode, (target: Element | null) => void> = {
+      back: () => window.history.back(),
+      forward: () => window.history.forward(),
+      scroll_bottom: (target) => this.scrollToBottom(target),
+      scroll_top: (target) => this.scrollToTop(target),
+      stop: () => window.stop(),
+    };
 
-      case 'forward':
-        window.history.forward();
-        return true;
-
-      case 'stop':
-        window.stop();
-        return true;
-
-      case 'scroll_top':
-        this.scrollToTop(startTarget);
-        return true;
-
-      case 'scroll_bottom':
-        this.scrollToBottom(startTarget);
-        return true;
-
-      default:
-        // なにもしない
-        return false;
+    if (!Object.prototype.hasOwnProperty.call(actions, actionName)) {
+      return false;
     }
+
+    actions[actionName as ContentActionCode](startTarget);
+    return true;
   }
 
   /**
    * @param {Element|null} startTarget
    */
   scrollToTop(startTarget: Element | null): void {
-    const recursiveScrollToTop = (element: Element | null) => {
-      if (!element) return;
-
-      element.scrollTo(0, 0);
-      recursiveScrollToTop(element.parentElement);
-    };
-
     window.scrollTo(0, 0);
-    recursiveScrollToTop(startTarget);
+    scrollAncestors(startTarget, (element) => element.scrollTo(0, 0));
   }
 
   /**
    * @param {Element | null} startTarget
    */
   scrollToBottom(startTarget: Element | null): void {
-    const recursiveScrollToBottom = (element: Element | null) => {
-      if (!element) return;
-
-      const toHeight = element.scrollHeight;
-      element.scrollTo(0, toHeight);
-      recursiveScrollToBottom(element.parentElement);
-    };
-
     const parsedHeight = parseInt(window.getComputedStyle(document.body).height, 10);
     const bodyHeight = Number.isFinite(parsedHeight) ? parsedHeight : 0;
     const bodyScrollHeight = document.body.scrollHeight;
     const height = Math.max(bodyHeight, bodyScrollHeight);
     window.scrollTo(0, height);
-    recursiveScrollToBottom(startTarget);
+    scrollAncestors(startTarget, (element) => element.scrollTo(0, element.scrollHeight));
   }
 }
 
