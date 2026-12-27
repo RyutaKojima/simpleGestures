@@ -12,6 +12,10 @@ const settleChromeVoid = (resolve: () => void, reject: (reason: Error) => void):
   resolve();
 };
 
+type ResolvedStorage =
+  | { kind: 'chrome'; storage: chrome.storage.StorageArea }
+  | { kind: 'local'; storage: Storage };
+
 /**
  * ストレージ読み書きを抽象化するクラス
  */
@@ -47,16 +51,16 @@ export default class MyStorage {
   }
 
   /**
-   * @return {chrome.storage.StorageArea | Storage | null}
+   * @return {ResolvedStorage | null}
    */
-  private getStorage(): chrome.storage.StorageArea | Storage | null {
+  private getStorage(): ResolvedStorage | null {
     switch (this.storageType) {
       case MyStorage.CHROME_STORAGE_LOCAL:
-        return chrome.storage.local;
+        return {kind: 'chrome', storage: chrome.storage.local};
       case MyStorage.CHROME_STORAGE_SYNC:
-        return chrome.storage.sync;
+        return {kind: 'chrome', storage: chrome.storage.sync};
       case MyStorage.LOCAL_STORAGE:
-        return localStorage;
+        return {kind: 'local', storage: localStorage};
       default:
         console.error('error: invalid storageType');
         return null;
@@ -68,17 +72,21 @@ export default class MyStorage {
    */
   clear(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const storage = this.getStorage();
-      if (!storage || !('clear' in storage) || typeof storage.clear !== 'function') {
+      const resolved = this.getStorage();
+      if (
+        !resolved ||
+        !('clear' in resolved.storage) ||
+        typeof resolved.storage.clear !== 'function'
+      ) {
         resolve();
         return;
       }
 
-      if (this.storageType === MyStorage.LOCAL_STORAGE) {
-        (storage as Storage).clear();
+      if (resolved.kind === 'local') {
+        resolved.storage.clear();
         resolve();
       } else {
-        (storage as chrome.storage.StorageArea).clear(() => settleChromeVoid(resolve, reject));
+        resolved.storage.clear(() => settleChromeVoid(resolve, reject));
       }
     });
   }
@@ -90,17 +98,17 @@ export default class MyStorage {
    */
   remove(key: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      const storage = this.getStorage();
-      if (!storage) {
+      const resolved = this.getStorage();
+      if (!resolved) {
         resolve();
         return;
       }
 
-      if (this.storageType === MyStorage.LOCAL_STORAGE) {
-        (storage as Storage).removeItem(key);
+      if (resolved.kind === 'local') {
+        resolved.storage.removeItem(key);
         resolve();
       } else {
-        (storage as chrome.storage.StorageArea).remove(
+        resolved.storage.remove(
           key,
           () => settleChromeVoid(resolve, reject),
         );
@@ -114,17 +122,17 @@ export default class MyStorage {
    */
   load(key: string): Promise<string> {
     return new Promise((resolve, reject) => {
-      const storage = this.getStorage();
-      if (!storage) {
+      const resolved = this.getStorage();
+      if (!resolved) {
         reject(new Error('error'));
         return;
       }
 
-      if (this.storageType === MyStorage.LOCAL_STORAGE) {
-        const loadData = (storage as Storage).getItem(key);
+      if (resolved.kind === 'local') {
+        const loadData = resolved.storage.getItem(key);
         resolve(loadData || '');
       } else {
-        (storage as chrome.storage.StorageArea).get(key, (value) => {
+        resolved.storage.get(key, (value) => {
           const error = getChromeLastError();
           if (error) {
             reject(error);
@@ -142,20 +150,20 @@ export default class MyStorage {
    */
   save(key: string, saveData: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      const storage = this.getStorage();
-      if (!storage) {
+      const resolved = this.getStorage();
+      if (!resolved) {
         resolve();
         return;
       }
 
-      if (this.storageType === MyStorage.LOCAL_STORAGE) {
-        (storage as Storage).setItem(key, saveData);
+      if (resolved.kind === 'local') {
+        resolved.storage.setItem(key, saveData);
         resolve();
       } else {
         const saveParam: { [key: string]: string } = {
           [key]: saveData,
         };
-        (storage as chrome.storage.StorageArea).set(
+        resolved.storage.set(
           saveParam,
           () => settleChromeVoid(resolve, reject),
         );

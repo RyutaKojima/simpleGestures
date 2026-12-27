@@ -3,7 +3,7 @@ import MousePoint from '../domains/ValueObjects/MousePoint';
 import Keyboard from '../keyboard';
 import Mouse from '../mouse';
 import {isMacOrLinuxPlatform} from '../platform';
-import {backgroundResponse} from '../types/backgroundResponse';
+import {BackgroundResponse} from '../types/backgroundResponse';
 import {LineParameter, SendMessageParameter} from '../types/common';
 import ContentScripts from './content_scripts';
 import TrailCanvas from './trail_canvas';
@@ -27,7 +27,7 @@ interface ContentHandlerState {
   inputGesture: InputGesture;
   inputKeyboard: Keyboard;
   nextMenuSkip: boolean;
-  sendMessageToBackground: (param: SendMessageParameter) => Promise<backgroundResponse>;
+  sendMessageToBackground: (param: SendMessageParameter) => Promise<BackgroundResponse>;
   startTarget: Element | null;
   trailCanvas: TrailCanvas;
   versionUp: VersionUpNotifier;
@@ -86,11 +86,11 @@ const isExtensionDisabled = (state: ContentHandlerState): boolean =>
  */
 const createMessageSender = (
   versionUp: VersionUpNotifier,
-): ((param: SendMessageParameter) => Promise<backgroundResponse>) => {
-  return (param: SendMessageParameter): Promise<backgroundResponse> =>
+): ((param: SendMessageParameter) => Promise<BackgroundResponse>) => {
+  return (param: SendMessageParameter): Promise<BackgroundResponse> =>
     new Promise((resolve) => {
       try {
-        chrome.runtime.sendMessage(param, (response: backgroundResponse) => {
+        chrome.runtime.sendMessage(param, (response: BackgroundResponse) => {
           const lastError = chrome.runtime?.lastError;
           if (lastError) {
             const error = new Error(lastError.message ?? 'Unknown runtime error');

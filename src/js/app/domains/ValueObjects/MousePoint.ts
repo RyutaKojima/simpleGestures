@@ -2,8 +2,8 @@
  *
  */
 export default class MousePoint {
-  public x: number;
-  public y: number;
+  public readonly x: number;
+  public readonly y: number;
 
   /**
      *

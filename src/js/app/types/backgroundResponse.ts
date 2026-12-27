@@ -1,4 +1,4 @@
-export type backgroundResponse =
+export type BackgroundResponse =
   { wasExecuted: boolean }
   | { nextMenuSkip: boolean }
   | { message: 'unknown command' }

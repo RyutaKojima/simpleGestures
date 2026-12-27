@@ -1,4 +1,4 @@
-import {backgroundResponse} from '../types/backgroundResponse';
+import {BackgroundResponse} from '../types/backgroundResponse';
 import {SendMessageParameter} from '../types/common';
 import actionOpenOptionPage from './Action/open_option_page';
 import {backgroundActions} from './backgroundActions';
@@ -42,7 +42,7 @@ const setNextMenuSkip = (value: boolean): Promise<void> => {
 
 const handleMessage = (
   request: SendMessageParameter,
-  sendResponse: (response?: backgroundResponse) => void,
+  sendResponse: (response?: BackgroundResponse) => void,
 ): boolean | void => {
   switch (request.msg) {
     case 'executeAction': {
@@ -71,7 +71,7 @@ const handleMessage = (
 chrome.runtime.onMessage.addListener((
   request: SendMessageParameter,
   _sender: chrome.runtime.MessageSender,
-  sendResponse: (response?: backgroundResponse) => void,
+  sendResponse: (response?: BackgroundResponse) => void,
 ) => {
   if (request && typeof request.msg === 'string') {
     return handleMessage(request, sendResponse);

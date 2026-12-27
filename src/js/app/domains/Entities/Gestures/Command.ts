@@ -1,3 +1,10 @@
+const COMMAND_DISPLAY_MAP: Readonly<Record<string, string>> = {
+  D: '↓',
+  L: '←',
+  R: '→',
+  U: '↑',
+};
+
 /**
  *
  */
@@ -80,10 +87,7 @@ export default class Command {
       return '';
     }
 
-    return commandString.replace(/U/g, '↑').
-        replace(/L/g, '←').
-        replace(/R/g, '→').
-        replace(/D/g, '↓');
+    return commandString.replace(/[RDLU]/g, (char) => COMMAND_DISPLAY_MAP[char]);
   }
 
   /**
