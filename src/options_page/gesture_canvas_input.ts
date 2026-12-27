@@ -46,8 +46,8 @@ const getRelativeCanvasPoint = (drawCanvas: HTMLCanvasElement, event: MouseEvent
 };
 
 interface CanvasEventContext {
-  abortEvents: () => void;
   canvas: TrailCanvas;
+  close: () => void;
   drawCanvas: HTMLCanvasElement;
   inputGesture: InputGesture;
   onComplete: (gestureText: string) => void;
@@ -56,7 +56,7 @@ interface CanvasEventContext {
 }
 
 const bindCanvasGestureEvents = (context: CanvasEventContext): void => {
-  const {abortEvents, canvas, drawCanvas, inputGesture, onComplete, option, signal} = context;
+  const {canvas, close, drawCanvas, inputGesture, onComplete, option, signal} = context;
 
   drawCanvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
@@ -91,8 +91,7 @@ const bindCanvasGestureEvents = (context: CanvasEventContext): void => {
     if (!event.isTrusted) {
       return;
     }
-    document.getElementById(drawCanvas.id)?.remove();
-    abortEvents();
+    close();
     onComplete(inputGesture.gestureCommands.rawString);
   }, {signal});
 };
@@ -115,11 +114,8 @@ export const createGestureCanvasInput = (option: LibOption): GestureCanvasInput 
   };
 
   const close = (): void => {
-    const removeCanvas = document.getElementById(canvas.getCanvasId());
-    if (removeCanvas) {
-      document.body.removeChild(removeCanvas);
-      abortEvents();
-    }
+    document.getElementById(canvas.getCanvasId())?.remove();
+    abortEvents();
   };
 
   const open = (
@@ -140,8 +136,8 @@ export const createGestureCanvasInput = (option: LibOption): GestureCanvasInput 
     abortEvents();
     canvasEventAbortController = new AbortController();
     bindCanvasGestureEvents({
-      abortEvents,
       canvas,
+      close,
       drawCanvas,
       inputGesture,
       onComplete,

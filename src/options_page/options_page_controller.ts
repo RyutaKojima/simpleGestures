@@ -1,5 +1,6 @@
 import lang from '../js/app/lang';
 import LibOption from '../js/app/lib_option';
+import {setElementDisplay} from './dom_utils';
 import {createGestureCanvasInput, GestureCanvasInput} from './gesture_canvas_input';
 import {
   reflectGestureSettingsOnScreen,
@@ -19,17 +20,18 @@ interface OptionsPageState {
   option: LibOption;
 }
 
+const CHECKBOX_OPTION_IDS = [
+  'enabled',
+  'command_text_on',
+  'action_text_on',
+  'trail_on',
+] as const;
+
 const onReady = (callback: () => void, signal: AbortSignal): void => {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', callback, {once: true, signal});
   } else {
     callback();
-  }
-};
-
-const setElementDisplay = (element: HTMLElement | null, display: string): void => {
-  if (element) {
-    element.style.display = display;
   }
 };
 
@@ -136,32 +138,31 @@ const reflectSelectedLanguageToScreen = (state: OptionsPageState): void => {
   updateGestureTableLabels(currentLanguage);
 };
 
+const bindInputChangeEvent = (
+  state: OptionsPageState,
+  idName: string,
+  readValue: (input: HTMLInputElement) => unknown,
+): void => {
+  const element = document.getElementById(idName) as HTMLInputElement | null;
+  if (!element) {
+    return;
+  }
+  element.addEventListener('change', (event) => {
+    if (event.isTrusted) {
+      state.option.setParam(idName, readValue(event.currentTarget as HTMLInputElement));
+      saveOptions(state);
+    }
+  }, {signal: state.abortController.signal});
+};
+
 const registerGeneralOptionEvents = (state: OptionsPageState): void => {
   const {signal} = state.abortController;
   state.option.OPTION_ID_LIST.forEach((idName) => {
-    const element = document.getElementById(idName) as HTMLInputElement | null;
-    if (!element) {
-      return;
-    }
-    element.addEventListener('change', (event) => {
-      if (event.isTrusted) {
-        state.option.setParam(idName, (event.currentTarget as HTMLInputElement).value);
-        saveOptions(state);
-      }
-    }, {signal});
+    bindInputChangeEvent(state, idName, (input) => input.value);
   });
 
-  ['enabled', 'command_text_on', 'action_text_on', 'trail_on'].forEach((idName) => {
-    const element = document.getElementById(idName) as HTMLInputElement | null;
-    if (!element) {
-      return;
-    }
-    element.addEventListener('change', (event) => {
-      if (event.isTrusted) {
-        state.option.setParam(idName, (event.currentTarget as HTMLInputElement).checked);
-        saveOptions(state);
-      }
-    }, {signal});
+  CHECKBOX_OPTION_IDS.forEach((idName) => {
+    bindInputChangeEvent(state, idName, (input) => input.checked);
   });
 
   document.querySelectorAll<HTMLInputElement>('input[name="language"]').forEach((element) => {
