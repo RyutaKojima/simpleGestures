@@ -8,17 +8,12 @@
       "addWords": true
     }
   ],
-  "words": [
-  ],
   "dictionaries": [
     "project-words",
     "en_US",
     "companies",
     "softwareTerms",
     "misc",
-    "php",
-    "sql",
-    "aws",
     "typescript",
     "node",
     "html",
@@ -28,12 +23,10 @@
     "npm"
   ],
   "ignorePaths": [
-    "**/vendor/**",
     "**/node_modules/**",
     "**/.git/**",
     "**/.idea/**",
     "**/.vscode/**",
-    "**/.next/**",
     "**/package.json",
     "**/pnpm-lock.yaml"
   ]
