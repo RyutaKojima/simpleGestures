@@ -1,3 +1,5 @@
+export type GestureDirection = 'R' | 'D' | 'U' | 'L';
+
 export interface GestureOptions {
     href: string | null;
 }

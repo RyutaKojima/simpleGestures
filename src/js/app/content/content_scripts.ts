@@ -15,6 +15,18 @@ const scrollAncestors = (
   }
 };
 
+const OPTION_LOAD_THROTTLE_MS = 1000;
+
+const CONTENT_ACTION_HANDLERS: Readonly<
+  Record<ContentActionCode, (scripts: ContentScripts, target: Element | null) => void>
+> = {
+  back: () => window.history.back(),
+  forward: () => window.history.forward(),
+  scroll_bottom: (scripts, target) => scripts.scrollToBottom(target),
+  scroll_top: (scripts, target) => scripts.scrollToTop(target),
+  stop: () => window.stop(),
+};
+
 /**
  * コンテンツスクリプト側のジェスチャ表示・オプション管理・アクション実行を管理する
  */
@@ -43,11 +55,10 @@ class ContentScripts {
    * Load option values.
    */
   async loadOption(): Promise<void> {
-    const Threshold = 1000;
     const now = Date.now();
     const elapseMillisecond = now - this.latestOptionLoadedAt;
 
-    if (elapseMillisecond < Threshold) {
+    if (elapseMillisecond < OPTION_LOAD_THROTTLE_MS) {
       return;
     }
 
@@ -90,11 +101,13 @@ class ContentScripts {
 
     if (!this.commandDiv) {
       this.commandDiv = createDivElement('gestureCommandDiv');
-      this.commandDiv.style.display = 'inline-flex';
-      this.commandDiv.style.alignItems = 'center';
-      this.commandDiv.style.justifyContent = 'center';
-      this.commandDiv.style.gap = '4px';
-      this.commandDiv.style.minHeight = '1em';
+      Object.assign(this.commandDiv.style, {
+        alignItems: 'center',
+        display: 'inline-flex',
+        gap: '4px',
+        justifyContent: 'center',
+        minHeight: '1em',
+      });
     }
     if (!this.actionNameDiv) {
       this.actionNameDiv = createDivElement('gestureActionNameDiv');
@@ -113,23 +126,23 @@ class ContentScripts {
     if (!this.infoDiv) {
       return;
     }
-    // style setting.
-    this.infoDiv.style.width = '300px';
-    this.infoDiv.style.height = '80px';
-    // center position.
-    this.infoDiv.style.top = '0px';
-    this.infoDiv.style.left = '0px';
-    this.infoDiv.style.right = '0px';
-    this.infoDiv.style.bottom = '0px';
-    this.infoDiv.style.margin = 'auto';
-    this.infoDiv.style.position = 'fixed';
-    this.infoDiv.style.textAlign = 'center';
-    this.infoDiv.style.background = 'transparent';
-    this.infoDiv.style.zIndex = '10001';
-    this.infoDiv.style.fontFamily = 'Arial';
-    this.infoDiv.style.fontSize = '30px';
-    this.infoDiv.style.color = this.option.getColorCode();
-    this.infoDiv.style.fontWeight = 'bold';
+    Object.assign(this.infoDiv.style, {
+      background: 'transparent',
+      bottom: '0px',
+      color: this.option.getColorCode(),
+      fontFamily: 'Arial',
+      fontSize: '30px',
+      fontWeight: 'bold',
+      height: '80px',
+      left: '0px',
+      margin: 'auto',
+      position: 'fixed',
+      right: '0px',
+      textAlign: 'center',
+      top: '0px',
+      width: '300px',
+      zIndex: '10001',
+    });
   }
 
   /**
@@ -219,19 +232,11 @@ class ContentScripts {
    * @return {undefined}
    */
   exeAction(actionName: string, startTarget: Element | null): boolean {
-    const actions: Record<ContentActionCode, (target: Element | null) => void> = {
-      back: () => window.history.back(),
-      forward: () => window.history.forward(),
-      scroll_bottom: (target) => this.scrollToBottom(target),
-      scroll_top: (target) => this.scrollToTop(target),
-      stop: () => window.stop(),
-    };
-
-    if (!Object.prototype.hasOwnProperty.call(actions, actionName)) {
+    if (!Object.prototype.hasOwnProperty.call(CONTENT_ACTION_HANDLERS, actionName)) {
       return false;
     }
 
-    actions[actionName as ContentActionCode](startTarget);
+    CONTENT_ACTION_HANDLERS[actionName as ContentActionCode](this, startTarget);
     return true;
   }
 

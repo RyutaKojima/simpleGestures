@@ -68,27 +68,39 @@ export default class MyStorage {
   }
 
   /**
-   * Removes all items from storage.
+   * 戻り値のないストレージ操作（localStorage / chrome.storage）を共通化する
    */
-  clear(): Promise<void> {
+  private runVoidOperation(
+    onLocal: (storage: Storage) => void,
+    onChrome: (storage: chrome.storage.StorageArea, done: () => void) => void,
+    shouldSkip?: (resolved: ResolvedStorage) => boolean,
+  ): Promise<void> {
     return new Promise((resolve, reject) => {
       const resolved = this.getStorage();
-      if (
-        !resolved ||
-        !('clear' in resolved.storage) ||
-        typeof resolved.storage.clear !== 'function'
-      ) {
+      if (!resolved || shouldSkip?.(resolved)) {
         resolve();
         return;
       }
 
       if (resolved.kind === 'local') {
-        resolved.storage.clear();
+        onLocal(resolved.storage);
         resolve();
       } else {
-        resolved.storage.clear(() => settleChromeVoid(resolve, reject));
+        onChrome(resolved.storage, () => settleChromeVoid(resolve, reject));
       }
     });
+  }
+
+  /**
+   * Removes all items from storage.
+   */
+  clear(): Promise<void> {
+    return this.runVoidOperation(
+      (storage) => storage.clear(),
+      (storage, done) => storage.clear(done),
+      (resolved) =>
+        !('clear' in resolved.storage) || typeof resolved.storage.clear !== 'function',
+    );
   }
 
   /**
@@ -97,23 +109,10 @@ export default class MyStorage {
    * @param {string} key
    */
   remove(key: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const resolved = this.getStorage();
-      if (!resolved) {
-        resolve();
-        return;
-      }
-
-      if (resolved.kind === 'local') {
-        resolved.storage.removeItem(key);
-        resolve();
-      } else {
-        resolved.storage.remove(
-          key,
-          () => settleChromeVoid(resolve, reject),
-        );
-      }
-    });
+    return this.runVoidOperation(
+      (storage) => storage.removeItem(key),
+      (storage, done) => storage.remove(key, done),
+    );
   }
 
   /**
@@ -149,25 +148,9 @@ export default class MyStorage {
    * @param {string} saveData
    */
   save(key: string, saveData: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const resolved = this.getStorage();
-      if (!resolved) {
-        resolve();
-        return;
-      }
-
-      if (resolved.kind === 'local') {
-        resolved.storage.setItem(key, saveData);
-        resolve();
-      } else {
-        const saveParam: { [key: string]: string } = {
-          [key]: saveData,
-        };
-        resolved.storage.set(
-          saveParam,
-          () => settleChromeVoid(resolve, reject),
-        );
-      }
-    });
+    return this.runVoidOperation(
+      (storage) => storage.setItem(key, saveData),
+      (storage, done) => storage.set({[key]: saveData}, done),
+    );
   }
 }

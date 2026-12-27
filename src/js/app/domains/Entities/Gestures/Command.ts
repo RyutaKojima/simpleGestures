@@ -1,4 +1,6 @@
-const COMMAND_DISPLAY_MAP: Readonly<Record<string, string>> = {
+import {GestureDirection} from '../../../types/common';
+
+const COMMAND_DISPLAY_MAP: Readonly<Record<GestureDirection, string>> = {
   D: '↓',
   L: '←',
   R: '→',
@@ -35,10 +37,10 @@ export default class Command {
   }
 
   /**
-     * @param {string} newCommand
+     * @param {GestureDirection} newCommand
      * @return {this}
      */
-  public add(newCommand: string): this {
+  public add(newCommand: GestureDirection): this {
     if (newCommand === this.latestCommand()) {
       return this;
     }
@@ -87,7 +89,10 @@ export default class Command {
       return '';
     }
 
-    return commandString.replace(/[RDLU]/g, (char) => COMMAND_DISPLAY_MAP[char]);
+    return commandString.replace(
+      /[RDLU]/g,
+      (char) => COMMAND_DISPLAY_MAP[char as GestureDirection],
+    );
   }
 
   /**

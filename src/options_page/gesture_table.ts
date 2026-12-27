@@ -120,7 +120,7 @@ const handleGestureChange = (
   const registeredAction = option.isGestureAlreadyExist(inputGestureForm);
   if (registeredAction !== false && registeredAction !== targetActionName) {
     const currentLanguage = option.getLanguage();
-    const gestureLabel = lang.gesture[registeredAction][currentLanguage];
+    const gestureLabel = lang.gesture[registeredAction]?.[currentLanguage] ?? registeredAction;
     const message = lang.confirmGestureReplace[currentLanguage].replace('{action}', gestureLabel);
     if (!window.confirm(message)) {
       setGestureInputComponent(inputElement, prevValue);

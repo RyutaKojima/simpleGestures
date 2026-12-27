@@ -51,12 +51,11 @@ interface CanvasEventContext {
   drawCanvas: HTMLCanvasElement;
   inputGesture: InputGesture;
   onComplete: (gestureText: string) => void;
-  option: LibOption;
   signal: AbortSignal;
 }
 
 const bindCanvasGestureEvents = (context: CanvasEventContext): void => {
-  const {canvas, close, drawCanvas, inputGesture, onComplete, option, signal} = context;
+  const {canvas, close, drawCanvas, inputGesture, onComplete, signal} = context;
 
   drawCanvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
@@ -75,7 +74,6 @@ const bindCanvasGestureEvents = (context: CanvasEventContext): void => {
     }
     inputGesture.addPoint(getRelativeCanvasPoint(drawCanvas, event));
     if (inputGesture.isUpdateLine) {
-      inputGesture.updateAction(option);
       canvas.drawLine(
         inputGesture.newLineFrom.x,
         inputGesture.newLineFrom.y,
@@ -141,7 +139,6 @@ export const createGestureCanvasInput = (option: LibOption): GestureCanvasInput 
       drawCanvas,
       inputGesture,
       onComplete,
-      option,
       signal: canvasEventAbortController.signal,
     });
   };

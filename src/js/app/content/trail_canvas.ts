@@ -13,20 +13,17 @@ class TrailCanvas {
     this.myCanvas = document.createElement('canvas');
     this.myCanvas.id = id;
 
-    // ------------------------------
     // Style settings.
-    // ------------------------------
-    // Set priority
-    this.myCanvas.style.zIndex = zIndex;
-
-    // Set in the center position.
-    this.myCanvas.style.top = '0px';
-    this.myCanvas.style.left = '0px';
-    this.myCanvas.style.right = '0px';
-    this.myCanvas.style.bottom = '0px';
-    this.myCanvas.style.margin = 'auto';
-    this.myCanvas.style.position = 'fixed';
-    this.myCanvas.style.overflow = 'visible';
+    Object.assign(this.myCanvas.style, {
+      bottom: '0px',
+      left: '0px',
+      margin: 'auto',
+      overflow: 'visible',
+      position: 'fixed',
+      right: '0px',
+      top: '0px',
+      zIndex,
+    });
   }
 
   /**

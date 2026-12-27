@@ -1,10 +1,5 @@
-import {chromeTabs} from '../chrome-wrapper/chromeTabs';
+import {closeActiveTab} from './close_active_tab';
 
 export default async (): Promise<void> => {
-  const activeTab = await chromeTabs.getActiveTab();
-  if (!activeTab || activeTab.pinned) {
-    return;
-  }
-
-  chromeTabs.close(activeTab);
+  await closeActiveTab(true);
 };
