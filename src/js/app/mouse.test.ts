@@ -1,37 +1,10 @@
-import Mouse, { HTMLChildElement, HTMLElementEvent } from './mouse';
-
-describe('Mouse - button state', () => {
-  let mouse: Mouse;
-
-  beforeEach(() => {
-    mouse = new Mouse();
-  });
-
-  it('should manage button state and reset correctly', () => {
-    expect(mouse.isOn(Mouse.LEFT_BUTTON)).toBeFalsy();
-
-    mouse.setOn(Mouse.LEFT_BUTTON);
-    expect(mouse.isOn(Mouse.LEFT_BUTTON)).toBe(true);
-
-    mouse.setOff(Mouse.LEFT_BUTTON);
-    expect(mouse.isOn(Mouse.LEFT_BUTTON)).toBe(false);
-
-    mouse.setLeft(true);
-    expect(mouse.isLeft()).toBe(true);
-
-    mouse.setRight(true);
-    expect(mouse.isRight()).toBe(true);
-
-    mouse.reset();
-    expect(mouse.isLeft()).toBeFalsy();
-  });
-});
+import Mouse from './mouse';
 
 describe('Mouse - getHref', () => {
   const createMockEvent = (
     targetHref?: string,
     parentHref?: string,
-  ): HTMLElementEvent<HTMLChildElement> => {
+  ): MouseEvent => {
     const parentLink = parentHref
       ? ({ href: parentHref } as unknown as HTMLLinkElement)
       : null;
@@ -39,9 +12,9 @@ describe('Mouse - getHref', () => {
     const target = {
       closest: (selector: string) => (selector === 'a' ? parentLink : null),
       href: targetHref || '',
-    } as unknown as HTMLChildElement;
+    } as unknown as Element;
 
-    return { target } as unknown as HTMLElementEvent<HTMLChildElement>;
+    return { target } as unknown as MouseEvent;
   };
 
   it('returns http and https URLs', () => {

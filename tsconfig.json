@@ -1,14 +1,12 @@
 {
   "compilerOptions": {
-    "outDir": "./dist/js/",
     "strict": true,
     "module": "es2020",
     "target": "es2020",
-    "jsx": "react",
     "types": ["chrome", "jest", "node"],
     "typeRoots": ["node_modules/@types"],
     "sourceMap": true,
-    "allowJs": true,
+    "noEmit": true,
     "esModuleInterop": true,
     "lib": [
       "dom",
