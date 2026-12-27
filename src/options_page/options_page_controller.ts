@@ -1,6 +1,6 @@
 import lang from '../js/app/lang';
 import LibOption from '../js/app/lib_option';
-import {setElementDisplay} from './dom_utils';
+import {addTrustedEventListener, setElementDisplay} from './dom_utils';
 import {createGestureCanvasInput, GestureCanvasInput} from './gesture_canvas_input';
 import {
   reflectGestureSettingsOnScreen,
@@ -111,12 +111,9 @@ const reflectActiveTabToScreen = (state: OptionsPageState, target: HTMLElement):
 const initializeAndRegisterEventForTab = (state: OptionsPageState): void => {
   const {signal} = state.abortController;
   document.querySelectorAll<HTMLElement>('.changeTab').forEach((tabElement) => {
-    tabElement.addEventListener('click', (event) => {
-      if (!event.isTrusted) {
-        return;
-      }
+    addTrustedEventListener(tabElement, 'click', (event) => {
       reflectActiveTabToScreen(state, event.currentTarget as HTMLElement);
-    }, {signal});
+    }, signal);
   });
 
   const defaultActiveTab = document.querySelector<HTMLElement>('#tab_btn2.changeTab');
@@ -147,12 +144,10 @@ const bindInputChangeEvent = (
   if (!element) {
     return;
   }
-  element.addEventListener('change', (event) => {
-    if (event.isTrusted) {
-      state.option.setParam(idName, readValue(event.currentTarget as HTMLInputElement));
-      saveOptions(state);
-    }
-  }, {signal: state.abortController.signal});
+  addTrustedEventListener(element, 'change', (event) => {
+    state.option.setParam(idName, readValue(event.currentTarget as HTMLInputElement));
+    saveOptions(state);
+  }, state.abortController.signal);
 };
 
 const registerGeneralOptionEvents = (state: OptionsPageState): void => {
@@ -166,22 +161,16 @@ const registerGeneralOptionEvents = (state: OptionsPageState): void => {
   });
 
   document.querySelectorAll<HTMLInputElement>('input[name="language"]').forEach((element) => {
-    element.addEventListener('change', (event) => {
-      if (!event.isTrusted) {
-        return;
-      }
+    addTrustedEventListener(element, 'change', (event) => {
       const {value} = event.currentTarget as HTMLInputElement;
       state.option.setParam('language', value);
       saveOptions(state);
       reflectSelectedLanguageToScreen(state);
-    }, {signal});
+    }, signal);
   });
 };
 
-const handleAllReset = async (state: OptionsPageState, event: Event): Promise<void> => {
-  if (!event.isTrusted) {
-    return;
-  }
+const handleAllReset = async (state: OptionsPageState): Promise<void> => {
   if (window.confirm(lang.confirmOptionReset[state.option.getLanguage()])) {
     await state.option.reset();
     reflectOptionSettingsOnScreen(state);
@@ -194,9 +183,9 @@ const registerEventForAllReset = (state: OptionsPageState): void => {
   if (!resetAllButton) {
     return;
   }
-  resetAllButton.addEventListener('click', (event) => {
-    void handleAllReset(state, event).catch(console.error);
-  }, {signal: state.abortController.signal});
+  addTrustedEventListener(resetAllButton, 'click', () => {
+    void handleAllReset(state).catch(console.error);
+  }, state.abortController.signal);
 };
 
 export const initOptionsPage = async (): Promise<OptionsPageController> => {
@@ -210,11 +199,9 @@ export const initOptionsPage = async (): Promise<OptionsPageController> => {
   };
   const {signal} = abortController;
 
-  document.addEventListener('contextmenu', (event) => {
-    if (event.isTrusted) {
-      event.preventDefault();
-    }
-  }, {signal});
+  addTrustedEventListener(document, 'contextmenu', (event) => {
+    event.preventDefault();
+  }, signal);
 
   await state.option.load();
 
