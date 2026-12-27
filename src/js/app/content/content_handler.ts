@@ -33,8 +33,7 @@ interface ContentHandlerState {
   versionUp: VersionUpNotifier;
 }
 
-// Map event.button to event.which format
-const BUTTON_MAP: { [key: number]: number } = {0: 1, 1: 2, 2: 3, 3: 8, 4: 9};
+const RIGHT_MOUSE_BUTTON = 2;
 
 const scrollTop = (): number =>
   document.documentElement?.scrollTop || document.body?.scrollTop || 0;
@@ -116,45 +115,6 @@ const createMessageSender = (
     });
 };
 
-/**
- * 画面表示をすべてクリア
- */
-const clearAllDisplay = (trailCanvas: TrailCanvas, contentScripts: ContentScripts): void => {
-  const canvasElement = document.getElementById(trailCanvas.getCanvasId());
-  if (canvasElement) {
-    trailCanvas.clearCanvas();
-    canvasElement.remove();
-  }
-
-  if (contentScripts.infoDiv) {
-    const infoElement = document.getElementById(contentScripts.infoDiv.id);
-    if (infoElement) {
-      contentScripts.clearText();
-      infoElement.remove();
-    }
-  }
-};
-
-const attachGestureDisplay = (state: ContentHandlerState): void => {
-  const {contentScripts, trailCanvas} = state;
-  if (contentScripts.option.isTrailOn()) {
-    const canvasElement = document.getElementById(trailCanvas.getCanvasId());
-    if (!canvasElement) {
-      document.body.appendChild(trailCanvas.getCanvas());
-      trailCanvas.setCanvasSize(window.innerWidth, window.innerHeight);
-      contentScripts.setCanvasStyle();
-    }
-  }
-
-  if (
-    contentScripts.infoDiv &&
-    !contentScripts.infoDiv.isConnected &&
-    (contentScripts.option.isActionTextOn() || contentScripts.option.isCommandTextOn())
-  ) {
-    document.body.appendChild(contentScripts.infoDiv);
-  }
-};
-
 const handleMouseDown = (
   state: ContentHandlerState,
   event: MouseEvent,
@@ -165,13 +125,11 @@ const handleMouseDown = (
 
   void state.contentScripts.loadOption().catch(console.error);
 
-  if (!canHandleGestureMouseEvent(state, event)) {
+  if (state.inputKeyboard.isOn(Keyboard.KEY_CTRL)) {
     return;
   }
 
-  const buttonId = BUTTON_MAP[event.button] || event.button;
-
-  if (buttonId !== Mouse.RIGHT_BUTTON) {
+  if (event.button !== RIGHT_MOUSE_BUTTON) {
     return;
   }
 
@@ -200,7 +158,7 @@ const handleMouseMove = (state: ContentHandlerState, event: MouseEvent): void =>
 
   if (state.inputGesture.isUpdateLine) {
     state.inputGesture.updateAction(state.contentScripts.option);
-    attachGestureDisplay(state);
+    state.contentScripts.attachDisplay();
 
     const listParam: LineParameter = {
       fromX: state.inputGesture.newLineFrom.x,
@@ -242,7 +200,7 @@ const handleMouseUp = (state: ContentHandlerState, event: MouseEvent): void => {
 
   state.startTarget = null;
   state.inputGesture.clear();
-  clearAllDisplay(state.trailCanvas, state.contentScripts);
+  state.contentScripts.clearDisplay();
 };
 
 /**
