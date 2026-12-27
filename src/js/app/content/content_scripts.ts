@@ -225,6 +225,44 @@ class ContentScripts {
   }
 
   /**
+   * ジェスチャ描画用のキャンバス・情報要素を DOM に追加する
+   */
+  attachDisplay(): void {
+    if (this.option.isTrailOn() && !this.elementExists(this.trailCanvas.getCanvasId())) {
+      document.body.appendChild(this.trailCanvas.getCanvas());
+      this.trailCanvas.setCanvasSize(window.innerWidth, window.innerHeight);
+      this.setCanvasStyle();
+    }
+
+    if (
+      this.infoDiv &&
+      !this.infoDiv.isConnected &&
+      (this.option.isActionTextOn() || this.option.isCommandTextOn())
+    ) {
+      document.body.appendChild(this.infoDiv);
+    }
+  }
+
+  /**
+   * ジェスチャ描画用のキャンバス・情報要素の内容をクリアし DOM から削除する
+   */
+  clearDisplay(): void {
+    const canvasElement = document.getElementById(this.trailCanvas.getCanvasId());
+    if (canvasElement) {
+      this.trailCanvas.clearCanvas();
+      canvasElement.remove();
+    }
+
+    if (this.infoDiv) {
+      const infoElement = document.getElementById(this.infoDiv.id);
+      if (infoElement) {
+        this.clearText();
+        infoElement.remove();
+      }
+    }
+  }
+
+  /**
    * Run the selected action.
    *
    * @param {string} actionName

@@ -146,6 +146,52 @@ describe('ContentScripts - drawing guards', () => {
   });
 });
 
+describe('ContentScripts - display lifecycle', () => {
+  let contentScripts: ContentScripts;
+  let trailCanvas: TrailCanvas;
+
+  beforeEach(() => {
+    ({contentScripts, trailCanvas} = createContentScripts());
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('should attach and clear canvas/infoDiv according to options without duplicates', () => {
+    const clearCanvasSpy = jest.spyOn(trailCanvas, 'clearCanvas').mockImplementation();
+    const setSizeSpy = jest.spyOn(trailCanvas, 'setCanvasSize').mockImplementation();
+    contentScripts.createInfoDiv();
+    contentScripts.option.setRawStorageData(
+      JSON.stringify({action_text_on: false, command_text_on: false, trail_on: false}),
+    );
+
+    contentScripts.attachDisplay();
+    expect(document.getElementById(trailCanvas.getCanvasId())).toBeNull();
+    expect(document.getElementById(contentScripts.infoDiv!.id)).toBeNull();
+
+    contentScripts.option.setRawStorageData(
+      JSON.stringify({action_text_on: true, command_text_on: false, trail_on: true}),
+    );
+    const appendSpy = jest.spyOn(document.body, 'appendChild');
+    contentScripts.attachDisplay();
+    contentScripts.attachDisplay();
+    expect(document.getElementById(trailCanvas.getCanvasId())).not.toBeNull();
+    expect(document.getElementById(contentScripts.infoDiv!.id)).not.toBeNull();
+    expect(setSizeSpy).toHaveBeenCalledTimes(1);
+    expect(appendSpy).toHaveBeenCalledTimes(2);
+
+    contentScripts.drawText('R', 'Right');
+    contentScripts.clearDisplay();
+    expect(clearCanvasSpy).toHaveBeenCalledTimes(1);
+    expect(document.getElementById(trailCanvas.getCanvasId())).toBeNull();
+    expect(document.getElementById(contentScripts.infoDiv!.id)).toBeNull();
+    expect(contentScripts.actionNameDiv!.textContent).toBe('');
+
+    expect(() => contentScripts.clearDisplay()).not.toThrow();
+  });
+});
+
 describe('ContentScripts - actions execution', () => {
   let contentScripts: ContentScripts;
 

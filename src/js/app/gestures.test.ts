@@ -3,6 +3,8 @@ import {
   GESTURE_DEFINITIONS,
   GESTURE_ID_LIST,
   GESTURE_LABEL_MAP,
+  toGestureActionCode,
+  toGestureId,
 } from './gestures';
 
 describe('GESTURE_DEFINITIONS', () => {
@@ -30,5 +32,15 @@ describe('GESTURE_DEFINITIONS', () => {
       expect(GESTURE_LABEL_MAP[def.id]).toEqual(def.label);
     }
     expect(GESTURE_DEFAULT_MAP.gesture_open_option).toBe('RDLU');
+  });
+
+  it('converts between gesture ID and action code consistently', () => {
+    for (const def of GESTURE_DEFINITIONS) {
+      const actionCode = toGestureActionCode(def.id);
+      expect(toGestureId(actionCode)).toBe(def.id);
+    }
+    expect(toGestureActionCode('gesture_close_tab_without_pinned'))
+      .toBe('close_tab_without_pinned');
+    expect(toGestureId('restart')).toBe('gesture_restart');
   });
 });

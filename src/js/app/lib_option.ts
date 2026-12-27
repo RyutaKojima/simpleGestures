@@ -1,5 +1,10 @@
 import Option, {DEFAULT_OPTION_VALUES} from './domains/ValueObjects/option';
-import {GESTURE_DEFINITIONS, GESTURE_ID_LIST, LanguageCode} from './gestures';
+import {
+  GESTURE_DEFINITIONS,
+  GESTURE_ID_LIST,
+  LanguageCode,
+  toGestureActionCode,
+} from './gestures';
 import MyStorage from './storage';
 
 const snakeToCamel = (value: string): string =>
@@ -9,10 +14,10 @@ const snakeToCamel = (value: string): string =>
  * オプション情報管理
  */
 class LibOption {
-  LOCAL_STORAGE_KEY: string;
-  OPTION_ID_LIST: string[];
-  GESTURE_ID_LIST: string[];
-  storage: MyStorage;
+  readonly LOCAL_STORAGE_KEY: string;
+  readonly OPTION_ID_LIST: string[];
+  readonly GESTURE_ID_LIST: readonly string[];
+  readonly storage: MyStorage;
   storageData: string | null;
   optionsInstance: Option | null;
   gestureHash: {
@@ -99,7 +104,7 @@ class LibOption {
     GESTURE_DEFINITIONS.forEach((def) => {
       const command = this.optionsInstance?.[def.optionKey] ?? '';
       if (command) {
-        this.gestureHash[command] = def.id.slice('gesture_'.length);
+        this.gestureHash[command] = toGestureActionCode(def.id);
       }
     });
   }
@@ -178,7 +183,7 @@ class LibOption {
    * @return {null|string}
    */
   getGestureActionName(command: string): null | string {
-    if (this.gestureHash && Object.prototype.hasOwnProperty.call(this.gestureHash, command)) {
+    if (Object.prototype.hasOwnProperty.call(this.gestureHash, command)) {
       return this.gestureHash[command];
     }
 

@@ -3,7 +3,7 @@ import Command from '../js/app/domains/Entities/Gestures/Command';
 import {GESTURE_DEFINITIONS, GestureDefinition, LanguageCode} from '../js/app/gestures';
 import lang from '../js/app/lang';
 import LibOption from '../js/app/lib_option';
-import {setElementDisplay} from './dom_utils';
+import {addTrustedEventListener, setElementDisplay} from './dom_utils';
 import {GestureCanvasInput} from './gesture_canvas_input';
 
 export interface GestureTableEventParams {
@@ -95,10 +95,10 @@ export const reflectGestureSettingsOnScreen = (option: LibOption): void => {
   option.GESTURE_ID_LIST.forEach((key) => {
     const inputEl = document.getElementById(key) as HTMLInputElement | null;
     if (!inputEl || !inputEl.classList.contains('input_gesture')) {
-      console.error('ジェスチャ設定に必須なDOM要素が見つかりません, {' + key + '}');
+      console.error(`ジェスチャ設定に必須なDOM要素が見つかりません, {${key}}`);
       return;
     }
-    setGestureInputComponent(inputEl, option.getParam(key, '') as string);
+    setGestureInputComponent(inputEl, option.getParam(key, ''));
     setElementDisplay(inputEl, 'none');
   });
 };
@@ -155,10 +155,7 @@ const openCanvasForInput = (
 const registerResetGestureEvents = (params: GestureTableEventParams): void => {
   const {onSave, option, signal} = params;
   document.querySelectorAll<HTMLButtonElement>('.reset_gesture').forEach((buttonElement) => {
-    buttonElement.addEventListener('click', (event) => {
-      if (!event.isTrusted) {
-        return;
-      }
+    addTrustedEventListener(buttonElement, 'click', (event) => {
       const name = (event.currentTarget as HTMLButtonElement).dataset.target;
       const targetInput = name ? (document.getElementById(name) as HTMLInputElement | null) : null;
       if (!targetInput) {
@@ -166,17 +163,14 @@ const registerResetGestureEvents = (params: GestureTableEventParams): void => {
       }
       targetInput.value = '';
       handleGestureChange(option, onSave, targetInput);
-    }, {signal});
+    }, signal);
   });
 };
 
 const registerViewGestureEvents = (params: GestureTableEventParams): void => {
   const {signal} = params;
   document.querySelectorAll<HTMLElement>('.views-gesture').forEach((viewElement) => {
-    viewElement.addEventListener('click', (event) => {
-      if (!event.isTrusted) {
-        return;
-      }
+    addTrustedEventListener(viewElement, 'click', (event) => {
       const target = event.currentTarget as HTMLElement;
       const inputEl = target.parentElement?.querySelector<HTMLInputElement>('.input_gesture');
       if (!inputEl) {
@@ -185,7 +179,7 @@ const registerViewGestureEvents = (params: GestureTableEventParams): void => {
       setElementDisplay(inputEl, '');
       inputEl.focus();
       openCanvasForInput(params, inputEl);
-    }, {signal});
+    }, signal);
   });
 };
 
@@ -197,16 +191,12 @@ const registerInputGestureEvents = (params: GestureTableEventParams): void => {
       canvasInput.close();
       setElementDisplay(targetInput, 'none');
     }, {signal});
-    inputElement.addEventListener('change', (event) => {
-      if (event.isTrusted) {
-        handleGestureChange(option, onSave, event.currentTarget as HTMLInputElement);
-      }
-    }, {signal});
-    inputElement.addEventListener('click', (event) => {
-      if (event.isTrusted) {
-        openCanvasForInput(params, event.currentTarget as HTMLInputElement);
-      }
-    }, {signal});
+    addTrustedEventListener(inputElement, 'change', (event) => {
+      handleGestureChange(option, onSave, event.currentTarget as HTMLInputElement);
+    }, signal);
+    addTrustedEventListener(inputElement, 'click', (event) => {
+      openCanvasForInput(params, event.currentTarget as HTMLInputElement);
+    }, signal);
   });
 };
 
