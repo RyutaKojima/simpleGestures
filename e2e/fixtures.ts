@@ -8,7 +8,7 @@ import { type BrowserContext, chromium, type Page, test as base } from '@playwri
 
 const EXTENSION_DIR = path.resolve(__dirname, '../dist');
 
-const PAGE_A_HTML = `<!doctype html>
+const createPageAHtml = (externalBaseUrl: string): string => `<!doctype html>
 <html lang="ja">
 <head>
   <meta charset="utf-8" />
@@ -17,12 +17,22 @@ const PAGE_A_HTML = `<!doctype html>
     body { margin: 0; font-family: sans-serif; min-height: 3000px; padding: 24px; }
     #target-link { display: inline-block; padding: 12px 20px; background: #e8f0fe; }
     #gesture-area { width: 600px; height: 400px; margin-top: 24px; background: #f8f9fa; }
+    #external-link {
+      display: inline-block;
+      margin-top: 24px;
+      width: 120px;
+      height: 40px;
+      background-color: rgb(0, 0, 255);
+      color: transparent;
+    }
+    #external-link:visited { background-color: rgb(255, 0, 0); }
   </style>
 </head>
 <body>
   <h1>Page A</h1>
   <a id="target-link" href="/page-b">Go to Page B</a>
   <div id="gesture-area">Right-drag gesture area</div>
+  <a id="external-link" href="${externalBaseUrl}/external">External</a>
 </body>
 </html>`;
 
@@ -40,28 +50,44 @@ const PAGE_B_HTML = `<!doctype html>
 </body>
 </html>`;
 
-const startTestServer = async (): Promise<{ baseUrl: string; close: () => Promise<void> }> => {
-  const server = http.createServer((req, res) => {
-    const reqPath = (req.url ?? '/').split('?')[0];
-    if (reqPath === '/page-b') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(PAGE_B_HTML);
-      return;
-    }
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(PAGE_A_HTML);
+const listenServer = (server: http.Server): Promise<number> =>
+  new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      resolve((server.address() as AddressInfo).port);
+    });
   });
 
-  await new Promise<void>((resolve) => {
-    server.listen(0, '127.0.0.1', () => resolve());
+const closeServer = (server: http.Server): Promise<void> =>
+  new Promise((resolve, reject) => {
+    server.close((err) => (err ? reject(err) : resolve()));
   });
-  const address = server.address() as AddressInfo;
+
+const startTestServers = async (): Promise<{
+  baseUrl: string;
+  close: () => Promise<void>;
+  externalBaseUrl: string;
+}> => {
+  const externalServer = http.createServer((_req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(PAGE_B_HTML);
+  });
+  const externalPort = await listenServer(externalServer);
+  const externalBaseUrl = `http://127.0.0.1:${externalPort}`;
+  const pageAHtml = createPageAHtml(externalBaseUrl);
+
+  const server = http.createServer((req, res) => {
+    const reqPath = (req.url ?? '/').split('?')[0];
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(reqPath === '/page-b' ? PAGE_B_HTML : pageAHtml);
+  });
+  const port = await listenServer(server);
+
   return {
-    baseUrl: `http://127.0.0.1:${address.port}`,
-    close: () =>
-      new Promise<void>((resolve, reject) => {
-        server.close((err) => (err ? reject(err) : resolve()));
-      }),
+    baseUrl: `http://127.0.0.1:${port}`,
+    close: async () => {
+      await Promise.all([closeServer(server), closeServer(externalServer)]);
+    },
+    externalBaseUrl,
   };
 };
 
@@ -73,11 +99,11 @@ export interface ExtensionFixtures {
 
 export const test = base.extend<ExtensionFixtures>({
   baseUrl: async ({}, use) => {
-    const server = await startTestServer();
+    const servers = await startTestServers();
     try {
-      await use(server.baseUrl);
+      await use(servers.baseUrl);
     } finally {
-      await server.close();
+      await servers.close();
     }
   },
   context: async ({}, use) => {

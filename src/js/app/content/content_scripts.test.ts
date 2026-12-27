@@ -239,6 +239,98 @@ describe('ContentScripts - actions execution', () => {
   });
 });
 
+describe('ContentScripts - new_tab actions', () => {
+  let contentScripts: ContentScripts;
+
+  beforeEach(() => {
+    ({contentScripts} = createContentScripts());
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('should open safe link in new foreground tab via detached anchor', () => {
+    const dispatchSpy = jest
+      .spyOn(HTMLAnchorElement.prototype, 'dispatchEvent')
+      .mockReturnValue(true);
+
+    expect(contentScripts.exeAction('new_tab', null, 'https://example.com/page')).toBe(true);
+    expect(dispatchSpy).toHaveBeenCalledTimes(1);
+    const dispatchedAnchor = dispatchSpy.mock.contexts[0] as HTMLAnchorElement;
+    expect(dispatchedAnchor.href).toBe('https://example.com/page');
+    expect(dispatchedAnchor.target).toBe('_blank');
+    expect(dispatchedAnchor.rel).toBe('noopener');
+    expect(dispatchedAnchor.isConnected).toBe(false);
+    const mouseEvent = dispatchSpy.mock.calls[0][0] as MouseEvent;
+    expect(mouseEvent).toBeInstanceOf(MouseEvent);
+    expect(mouseEvent.type).toBe('click');
+    expect(mouseEvent.bubbles).toBe(false);
+    expect(mouseEvent.cancelable).toBe(true);
+    expect(mouseEvent.ctrlKey).toBe(false);
+    expect(mouseEvent.metaKey).toBe(false);
+  });
+
+  it('should return false for new_tab actions when linkUrl is missing or unsafe', () => {
+    const dispatchSpy = jest
+      .spyOn(HTMLAnchorElement.prototype, 'dispatchEvent')
+      .mockReturnValue(true);
+
+    expect(contentScripts.exeAction('new_tab', null, null)).toBe(false);
+    expect(contentScripts.exeAction('new_tab', null, 'javascript:alert(1)')).toBe(false);
+    expect(contentScripts.exeAction('new_tab_background', null, null)).toBe(false);
+    expect(contentScripts.exeAction('new_tab_background', null, 'data:text/html,hi')).toBe(false);
+    expect(dispatchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('ContentScripts - new_tab_background OS modifiers', () => {
+  let contentScripts: ContentScripts;
+
+  beforeEach(() => {
+    ({contentScripts} = createContentScripts());
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it.each([
+    {ctrlKey: true, metaKey: false, userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'},
+    {ctrlKey: true, metaKey: false, userAgent: 'Mozilla/5.0 (X11; Linux x86_64)'},
+    {ctrlKey: false, metaKey: true, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'},
+  ])(
+    'should open safe link in new background tab with OS modifier ($userAgent)',
+    ({ctrlKey, metaKey, userAgent}) => {
+      const originalDescriptor = Object.getOwnPropertyDescriptor(window.navigator, 'userAgent');
+      Object.defineProperty(window.navigator, 'userAgent', {
+        configurable: true,
+        get: () => userAgent,
+      });
+      const dispatchSpy = jest
+        .spyOn(HTMLAnchorElement.prototype, 'dispatchEvent')
+        .mockReturnValue(true);
+
+      try {
+        expect(
+          contentScripts.exeAction('new_tab_background', null, 'https://example.com/bg'),
+        ).toBe(true);
+        expect(dispatchSpy).toHaveBeenCalledTimes(1);
+        const mouseEvent = dispatchSpy.mock.calls[0][0] as MouseEvent;
+        expect(mouseEvent.bubbles).toBe(false);
+        expect(mouseEvent.cancelable).toBe(true);
+        expect(mouseEvent.ctrlKey).toBe(ctrlKey);
+        expect(mouseEvent.metaKey).toBe(metaKey);
+        expect(mouseEvent.shiftKey).toBe(false);
+      } finally {
+        if (originalDescriptor) {
+          Object.defineProperty(window.navigator, 'userAgent', originalDescriptor);
+        }
+      }
+    },
+  );
+});
+
 describe('ContentScripts - NaN and null guards', () => {
   let contentScripts: ContentScripts;
 

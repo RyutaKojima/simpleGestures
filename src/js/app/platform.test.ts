@@ -1,4 +1,4 @@
-import {isMacOrLinuxPlatform} from './platform';
+import {isMacOrLinuxPlatform, isMacPlatform} from './platform';
 
 const MAC_UA = [
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
@@ -100,6 +100,50 @@ describe('isMacOrLinuxPlatform - userAgent fallback', () => {
     });
     try {
       expect(isMacOrLinuxPlatform()).toBe(true);
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(window.navigator, 'userAgent', originalDescriptor);
+      }
+    }
+  });
+});
+
+describe('isMacPlatform - userAgentData', () => {
+  it('returns true only for macOS platform', () => {
+    expect(isMacPlatform({userAgentData: {platform: 'macOS'}})).toBe(true);
+    expect(isMacPlatform({userAgentData: {platform: 'Linux'}})).toBe(false);
+    expect(isMacPlatform({userAgentData: {platform: 'Windows'}})).toBe(false);
+    expect(isMacPlatform({userAgent: MAC_UA, userAgentData: {platform: 'Linux'}})).toBe(false);
+  });
+
+  it('falls back to userAgent when userAgentData.platform is empty', () => {
+    expect(isMacPlatform({userAgent: MAC_UA, userAgentData: {platform: ''}})).toBe(true);
+    expect(isMacPlatform({userAgent: LINUX_UA, userAgentData: {platform: ''}})).toBe(false);
+  });
+});
+
+describe('isMacPlatform - userAgent fallback', () => {
+  it('returns true for macOS user agent and false for others', () => {
+    expect(isMacPlatform({userAgent: MAC_UA})).toBe(true);
+    expect(isMacPlatform({userAgent: LINUX_UA})).toBe(false);
+    expect(isMacPlatform({userAgent: UBUNTU_LINUX_UA})).toBe(false);
+    expect(isMacPlatform({userAgent: WINDOWS_UA})).toBe(false);
+    expect(isMacPlatform({userAgent: CHROME_OS_UA})).toBe(false);
+    expect(isMacPlatform({userAgent: ANDROID_UA})).toBe(false);
+    expect(isMacPlatform({userAgent: IPHONE_UA})).toBe(false);
+    expect(isMacPlatform({userAgent: IPAD_UA})).toBe(false);
+    expect(isMacPlatform({userAgent: ''})).toBe(false);
+    expect(isMacPlatform({})).toBe(false);
+  });
+
+  it('uses window.navigator when argument is omitted', () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(window.navigator, 'userAgent');
+    Object.defineProperty(window.navigator, 'userAgent', {
+      configurable: true,
+      get: () => MAC_UA,
+    });
+    try {
+      expect(isMacPlatform()).toBe(true);
     } finally {
       if (originalDescriptor) {
         Object.defineProperty(window.navigator, 'userAgent', originalDescriptor);
