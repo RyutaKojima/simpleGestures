@@ -1,3 +1,5 @@
+import {GestureDirection} from '../../types/common';
+
 /**
  *
  */
@@ -30,9 +32,9 @@ export default class MousePoint {
   /**
      *
      * @param {MousePoint} newPoint
-     * @return {'R'|'D'|'U'|'L'}
+     * @return {GestureDirection}
      */
-  public direction(newPoint: MousePoint): 'R'|'D'|'U'|'L' {
+  public direction(newPoint: MousePoint): GestureDirection {
     const radian: number = Math.atan2(newPoint.y - this.y, newPoint.x - this.x);
     const rotation = radian * 180 / Math.PI;
 

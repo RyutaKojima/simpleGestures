@@ -49,6 +49,9 @@ describe('LibOption - loading and options management', () => {
     expect(libOption.getLanguage()).toBe('Japanese');
     expect(libOption.getLineWidth()).toBe(3);
     expect(libOption.getColorCode()).toBe('#FF0000');
+    expect(libOption.isCommandTextOn()).toBe(true);
+    expect(libOption.isActionTextOn()).toBe(true);
+    expect(libOption.isTrailOn()).toBe(true);
   });
 
   it('should handle empty string or invalid JSON without crashing', () => {

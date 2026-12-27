@@ -1,5 +1,5 @@
 import Option, {DEFAULT_OPTION_VALUES} from './domains/ValueObjects/option';
-import {GESTURE_ID_LIST, LanguageCode} from './gestures';
+import {GESTURE_DEFINITIONS, GESTURE_ID_LIST, LanguageCode} from './gestures';
 import MyStorage from './storage';
 
 const snakeToCamel = (value: string): string =>
@@ -96,12 +96,10 @@ class LibOption {
    */
   private rebuildGestureHash(): void {
     this.gestureHash = {};
-    this.GESTURE_ID_LIST.forEach((key) => {
-      const command: string = this.getParam(key, '');
-      const action: string = key.replace('gesture_', '');
+    GESTURE_DEFINITIONS.forEach((def) => {
+      const command = this.optionsInstance?.[def.optionKey] ?? '';
       if (command) {
-        // cut "gesture_" prefix
-        this.gestureHash[command] = action;
+        this.gestureHash[command] = def.id.slice('gesture_'.length);
       }
     });
   }
@@ -200,7 +198,7 @@ class LibOption {
    * @return {'Japanese'|'English'}
    */
   getLanguage(): LanguageCode {
-    return this.getParam('language', DEFAULT_OPTION_VALUES.language);
+    return this.optionsInstance?.language ?? DEFAULT_OPTION_VALUES.language;
   }
 
   /**
@@ -209,7 +207,7 @@ class LibOption {
    * @return {string}
    */
   getColorCode(): string {
-    return this.getParam('color_code', DEFAULT_OPTION_VALUES.colorCode);
+    return this.optionsInstance?.colorCode ?? DEFAULT_OPTION_VALUES.colorCode;
   }
 
   /**
@@ -217,7 +215,7 @@ class LibOption {
    * @return {number}
    */
   getLineWidth(): number {
-    return this.getParam('line_width', DEFAULT_OPTION_VALUES.lineWidth);
+    return this.optionsInstance?.lineWidth ?? DEFAULT_OPTION_VALUES.lineWidth;
   }
 
   /**
@@ -226,7 +224,7 @@ class LibOption {
    * @return {boolean}
    */
   isCommandTextOn(): boolean {
-    return this.getParam('command_text_on', DEFAULT_OPTION_VALUES.commandTextOn);
+    return this.optionsInstance?.commandTextOn ?? DEFAULT_OPTION_VALUES.commandTextOn;
   }
 
   /**
@@ -235,7 +233,7 @@ class LibOption {
    * @return {boolean}
    */
   isActionTextOn(): boolean {
-    return this.getParam('action_text_on', DEFAULT_OPTION_VALUES.actionTextOn);
+    return this.optionsInstance?.actionTextOn ?? DEFAULT_OPTION_VALUES.actionTextOn;
   }
 
   /**
@@ -244,7 +242,7 @@ class LibOption {
    * @return {boolean}
    */
   isTrailOn(): boolean {
-    return this.getParam('trail_on', DEFAULT_OPTION_VALUES.trailOn);
+    return this.optionsInstance?.trailOn ?? DEFAULT_OPTION_VALUES.trailOn;
   }
 
   /**
@@ -257,7 +255,8 @@ class LibOption {
     if (!gesture) {
       return false;
     }
-    return this.GESTURE_ID_LIST.find((key) => gesture === this.getParam(key, '')) ?? false;
+    return GESTURE_DEFINITIONS.find((def) => this.optionsInstance?.[def.optionKey] === gesture)?.id
+      ?? false;
   }
 
   /**

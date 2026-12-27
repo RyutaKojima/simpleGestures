@@ -11,6 +11,19 @@ export const DEFAULT_OPTION_VALUES = {
   trailOn: true,
 };
 
+const COLOR_HEX_PATTERN = /^#([0-9a-fA-F]{3}){1,2}$/;
+const MIN_LINE_WIDTH = 1;
+const MAX_LINE_WIDTH = 50;
+
+const parseBoolean = (raw: unknown, fallback: boolean): boolean =>
+  typeof raw === 'boolean' ? raw : fallback;
+
+const parseColorCode = (raw: unknown): string =>
+  typeof raw === 'string' && COLOR_HEX_PATTERN.test(raw) ? raw : DEFAULT_OPTION_VALUES.colorCode;
+
+const parseLanguage = (raw: unknown): LanguageCode =>
+  raw === 'English' || raw === 'Japanese' ? raw : DEFAULT_OPTION_VALUES.language;
+
 const getGesture = (value: Record<string, unknown>, id: GestureId): string => {
   const raw = value[id];
   return typeof raw === 'string' && Command.isValidCommand(raw) ? raw : GESTURE_DEFAULT_MAP[id];
@@ -22,7 +35,8 @@ const parseLineWidth = (raw: unknown): number => {
     : typeof raw === 'string'
       ? parseInt(raw, 10)
       : NaN;
-  const isValid = Number.isInteger(parsed) && parsed >= 1 && parsed <= 50;
+  const isValid =
+    Number.isInteger(parsed) && parsed >= MIN_LINE_WIDTH && parsed <= MAX_LINE_WIDTH;
   return isValid ? parsed : DEFAULT_OPTION_VALUES.lineWidth;
 };
 
@@ -72,19 +86,13 @@ class Option {
    */
   constructor(value: Record<string, unknown> = {}) {
     const d = DEFAULT_OPTION_VALUES;
-    const isHex = typeof value.color_code === 'string' && /^#([0-9a-fA-F]{3}){1,2}$/.test(
-      value.color_code,
-    );
-    this.enabled = typeof value.enabled === 'boolean' ? value.enabled : d.enabled;
-    this.language =
-      value.language === 'English' || value.language === 'Japanese' ? value.language : d.language;
-    this.colorCode = isHex ? (value.color_code as string) : d.colorCode;
+    this.enabled = parseBoolean(value.enabled, d.enabled);
+    this.language = parseLanguage(value.language);
+    this.colorCode = parseColorCode(value.color_code);
     this.lineWidth = parseLineWidth(value.line_width);
-    this.commandTextOn =
-      typeof value.command_text_on === 'boolean' ? value.command_text_on : d.commandTextOn;
-    this.actionTextOn =
-      typeof value.action_text_on === 'boolean' ? value.action_text_on : d.actionTextOn;
-    this.trailOn = typeof value.trail_on === 'boolean' ? value.trail_on : d.trailOn;
+    this.commandTextOn = parseBoolean(value.command_text_on, d.commandTextOn);
+    this.actionTextOn = parseBoolean(value.action_text_on, d.actionTextOn);
+    this.trailOn = parseBoolean(value.trail_on, d.trailOn);
 
     this.gestureCloseTab = getGesture(value, 'gesture_close_tab');
     this.gestureCloseTabWithoutPinned = getGesture(value, 'gesture_close_tab_without_pinned');
