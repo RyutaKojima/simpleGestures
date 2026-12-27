@@ -170,7 +170,7 @@ const registerGeneralOptionEvents = (state: OptionsPageState): void => {
       if (!event.isTrusted) {
         return;
       }
-      const value = (event.currentTarget as HTMLInputElement).getAttribute('value');
+      const {value} = event.currentTarget as HTMLInputElement;
       state.option.setParam('language', value);
       saveOptions(state);
       reflectSelectedLanguageToScreen(state);

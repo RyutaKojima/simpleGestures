@@ -37,12 +37,10 @@ interface ContentHandlerState {
 const BUTTON_MAP: { [key: number]: number } = {0: 1, 1: 2, 2: 3, 3: 8, 4: 9};
 
 const scrollTop = (): number =>
-  (document.documentElement && document.documentElement.scrollTop) ||
-  (document.body && document.body.scrollTop);
+  document.documentElement?.scrollTop || document.body?.scrollTop || 0;
 
 const scrollLeft = (): number =>
-  (document.documentElement && document.documentElement.scrollLeft) ||
-  (document.body && document.body.scrollLeft);
+  document.documentElement?.scrollLeft || document.body?.scrollLeft || 0;
 
 const getViewportMousePoint = (event: MouseEvent): MousePoint =>
   new MousePoint(event.pageX - scrollLeft(), event.pageY - scrollTop());
@@ -78,6 +76,13 @@ const createVersionUpNotifier = (reloadPage: () => void): VersionUpNotifier => {
 
 const isExtensionDisabled = (state: ContentHandlerState): boolean =>
   !state.contentScripts.option.getEnabled() || state.versionUp.isAlreadyConfirmed;
+
+// Ctrlが押された状態だと、マウスジェスチャ無効な仕様
+const canHandleGestureMouseEvent = (
+  state: ContentHandlerState,
+  event: MouseEvent,
+): boolean =>
+  event.isTrusted && !isExtensionDisabled(state) && !state.inputKeyboard.isOn(Keyboard.KEY_CTRL);
 
 /**
  * content_scripts->backgroundへのデータ送信関数を生成する
@@ -118,14 +123,14 @@ const clearAllDisplay = (trailCanvas: TrailCanvas, contentScripts: ContentScript
   const canvasElement = document.getElementById(trailCanvas.getCanvasId());
   if (canvasElement) {
     trailCanvas.clearCanvas();
-    document.body.removeChild(canvasElement);
+    canvasElement.remove();
   }
 
   if (contentScripts.infoDiv) {
     const infoElement = document.getElementById(contentScripts.infoDiv.id);
     if (infoElement) {
       contentScripts.clearText();
-      document.body.removeChild(infoElement);
+      infoElement.remove();
     }
   }
 };
@@ -160,8 +165,7 @@ const handleMouseDown = (
 
   void state.contentScripts.loadOption().catch(console.error);
 
-  // Ctrlが押された状態だと、マウスジェスチャ無効な仕様
-  if (state.inputKeyboard.isOn(Keyboard.KEY_CTRL)) {
+  if (!canHandleGestureMouseEvent(state, event)) {
     return;
   }
 
@@ -184,12 +188,7 @@ const handleMouseDown = (
 };
 
 const handleMouseMove = (state: ContentHandlerState, event: MouseEvent): void => {
-  if (!event.isTrusted || isExtensionDisabled(state)) {
-    return;
-  }
-
-  // Ctrlが押された状態だと、マウスジェスチャ無効な仕様
-  if (state.inputKeyboard.isOn(Keyboard.KEY_CTRL)) {
+  if (!canHandleGestureMouseEvent(state, event)) {
     return;
   }
 
