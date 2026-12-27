@@ -85,4 +85,13 @@ export default class Command {
         replace(/R/g, '→').
         replace(/D/g, '↓');
   }
+
+  /**
+     * ジェスチャコマンド文字列が有効な方向文字（R/D/L/U）のみで構成されているか判定する
+     * @param {string} commandString
+     * @return {boolean}
+     */
+  public static isValidCommand(commandString: string): boolean {
+    return /^[RDLU]*$/.test(commandString);
+  }
 }

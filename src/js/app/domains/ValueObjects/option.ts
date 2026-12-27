@@ -1,4 +1,5 @@
 import {GESTURE_DEFAULT_MAP, GESTURE_DEFINITIONS, GestureId, LanguageCode} from '../../gestures';
+import Command from '../Entities/Gestures/Command';
 
 export const DEFAULT_OPTION_VALUES = {
   actionTextOn: true,
@@ -12,7 +13,7 @@ export const DEFAULT_OPTION_VALUES = {
 
 const getGesture = (value: Record<string, unknown>, id: GestureId): string => {
   const raw = value[id];
-  return typeof raw === 'string' && /^[RDLU]*$/.test(raw) ? raw : GESTURE_DEFAULT_MAP[id];
+  return typeof raw === 'string' && Command.isValidCommand(raw) ? raw : GESTURE_DEFAULT_MAP[id];
 };
 
 const parseLineWidth = (raw: unknown): number => {
