@@ -8,7 +8,7 @@ describe('Keyboard', () => {
   });
 
   it('should set, get, and reset key states', () => {
-    expect(keyboard.isOn(Keyboard.KEY_CTRL)).toBeFalsy();
+    expect(keyboard.isOn(Keyboard.KEY_CTRL)).toBe(false);
 
     keyboard.setOn(Keyboard.KEY_CTRL);
     expect(keyboard.isOn(Keyboard.KEY_CTRL)).toBe(true);
@@ -18,6 +18,6 @@ describe('Keyboard', () => {
 
     keyboard.setOn('A');
     keyboard.reset();
-    expect(keyboard.isOn('A')).toBeFalsy();
+    expect(keyboard.isOn('A')).toBe(false);
   });
 });

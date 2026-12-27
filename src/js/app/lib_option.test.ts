@@ -181,3 +181,24 @@ describe('LibOption - key conversion and edge cases', () => {
     expect(libOption.isGestureAlreadyExist('UUUU')).toBe(false);
   });
 });
+
+describe('LibOption - gestureHash synchronization', () => {
+  it('should update gestureHash immediately when setParam changes a gesture', () => {
+    setupStorageMock({});
+    const libOption = new LibOption();
+    libOption.setRawStorageData(
+      JSON.stringify({
+        gesture_close_tab: 'DR',
+        gesture_close_tab_without_pinned: '',
+      }),
+    );
+    expect(libOption.getGestureActionName('DR')).toBe('close_tab');
+
+    libOption.setParam('gesture_close_tab', 'DL');
+    expect(libOption.getGestureActionName('DR')).toBeNull();
+    expect(libOption.getGestureActionName('DL')).toBe('close_tab');
+
+    libOption.setParam('gesture_close_tab', '');
+    expect(libOption.getGestureActionName('DL')).toBeNull();
+  });
+});

@@ -44,6 +44,9 @@ const scrollLeft = (): number =>
   (document.documentElement && document.documentElement.scrollLeft) ||
   (document.body && document.body.scrollLeft);
 
+const getViewportMousePoint = (event: MouseEvent): MousePoint =>
+  new MousePoint(event.pageX - scrollLeft(), event.pageY - scrollTop());
+
 const createVersionUpNotifier = (reloadPage: () => void): VersionUpNotifier => {
   const versionUp: VersionUpNotifier = {
     confirmText: [
@@ -171,7 +174,7 @@ const handleMouseDown = (
   state.startTarget = event.target as Element | null;
   state.inputGesture
     .setLinkUrl(Mouse.getHref(event))
-    .addPoint(new MousePoint(event.pageX - scrollLeft(), event.pageY - scrollTop()));
+    .addPoint(getViewportMousePoint(event));
 
   if (state.inputGesture.isUpdateLine) {
     state.inputGesture.updateAction(state.contentScripts.option);
@@ -194,9 +197,7 @@ const handleMouseMove = (state: ContentHandlerState, event: MouseEvent): void =>
     return;
   }
 
-  state.inputGesture.addPoint(
-    new MousePoint(event.pageX - scrollLeft(), event.pageY - scrollTop()),
-  );
+  state.inputGesture.addPoint(getViewportMousePoint(event));
 
   if (state.inputGesture.isUpdateLine) {
     state.inputGesture.updateAction(state.contentScripts.option);

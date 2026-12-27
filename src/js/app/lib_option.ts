@@ -88,6 +88,13 @@ class LibOption {
       }
     }
 
+    this.rebuildGestureHash();
+  }
+
+  /**
+   * ジェスチャコマンドからアクション名への逆引きマップを再構築する
+   */
+  private rebuildGestureHash(): void {
     this.gestureHash = {};
     this.GESTURE_ID_LIST.forEach((key) => {
       const command: string = this.getParam(key, '');
@@ -97,6 +104,23 @@ class LibOption {
         this.gestureHash[command] = action;
       }
     });
+  }
+
+  /**
+   * オプションオブジェクトに存在する camelCase キーを返す（存在しなければ null）
+   *
+   * @param {string} paramName
+   * @return {string | null}
+   */
+  private resolveOptionKey(paramName: string): string | null {
+    const camelParamName = snakeToCamel(paramName);
+    if (
+      this.optionsInstance !== null &&
+      Object.prototype.hasOwnProperty.call(this.optionsInstance, camelParamName)
+    ) {
+      return camelParamName;
+    }
+    return null;
   }
 
   /**
@@ -116,11 +140,7 @@ class LibOption {
    * @return {boolean}
    */
   paramExists(paramName: string): boolean {
-    const camelParamName = snakeToCamel(paramName);
-    return (
-      this.optionsInstance !== null &&
-      Object.prototype.hasOwnProperty.call(this.optionsInstance, camelParamName)
-    );
+    return this.resolveOptionKey(paramName) !== null;
   }
 
   /**
@@ -131,11 +151,8 @@ class LibOption {
    * @return {T}
    */
   getParam<T>(paramName: string, defaultValue: T): T {
-    const camelParamName = snakeToCamel(paramName);
-    if (
-      this.optionsInstance !== null &&
-      Object.prototype.hasOwnProperty.call(this.optionsInstance, camelParamName)
-    ) {
+    const camelParamName = this.resolveOptionKey(paramName);
+    if (camelParamName !== null) {
       const record = this.optionsInstance as unknown as Record<string, unknown>;
       return record[camelParamName] as T;
     }
@@ -152,6 +169,7 @@ class LibOption {
     if (this.paramExists(paramName) || this.enableGestureParam(paramName)) {
       const current = this.optionsInstance ? this.optionsInstance.serialize() : {};
       this.optionsInstance = new Option({...current, [paramName]: value});
+      this.rebuildGestureHash();
     }
   }
 
@@ -239,17 +257,7 @@ class LibOption {
     if (!gesture) {
       return false;
     }
-    let actionName: string | false = false;
-
-    this.GESTURE_ID_LIST.forEach((key: string) => {
-      const setText = this.getParam(key, '');
-
-      if (gesture === setText) {
-        actionName = key;
-      }
-    });
-
-    return actionName;
+    return this.GESTURE_ID_LIST.find((key) => gesture === this.getParam(key, '')) ?? false;
   }
 
   /**

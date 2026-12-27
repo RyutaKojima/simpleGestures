@@ -36,7 +36,7 @@ class Keyboard {
    * @return {boolean}
    */
   isOn(keyCode: string): boolean {
-    return this.keyBuffer[keyCode];
+    return Boolean(this.keyBuffer[keyCode]);
   }
 
   /**

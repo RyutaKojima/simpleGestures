@@ -34,4 +34,14 @@ describe('Command', () => {
     expect(command.displayString).toBe('↑↓←→');
     expect(Command.replaceCommandToDisplay('')).toBe('');
   });
+
+  it('should validate command strings with only R, D, L, U characters', () => {
+    expect(Command.isValidCommand('')).toBe(true);
+    expect(Command.isValidCommand('RDLU')).toBe(true);
+    expect(Command.isValidCommand('DR')).toBe(true);
+    expect(Command.isValidCommand('r')).toBe(false);
+    expect(Command.isValidCommand('RDX')).toBe(false);
+    expect(Command.isValidCommand('R D')).toBe(false);
+    expect(Command.isValidCommand('↑↓')).toBe(false);
+  });
 });
