@@ -1,11 +1,12 @@
-import {renderCommandArrows} from '../js/app/command_arrow';
-import TrailCanvas from '../js/app/content/trail_canvas';
-import Command from '../js/app/domains/Entities/Gestures/Command';
-import InputGesture from '../js/app/domains/Entities/InputGesture';
-import MousePoint from '../js/app/domains/ValueObjects/MousePoint';
-import {GESTURE_DEFINITIONS, GestureDefinition} from '../js/app/gestures';
 import lang from '../js/app/lang';
 import LibOption from '../js/app/lib_option';
+import {createGestureCanvasInput, GestureCanvasInput} from './gesture_canvas_input';
+import {
+  reflectGestureSettingsOnScreen,
+  registerGestureTableEvents,
+  renderGestureTableRows,
+  updateGestureTableLabels,
+} from './gesture_table';
 
 export interface OptionsPageController {
   dispose: () => void;
@@ -13,10 +14,8 @@ export interface OptionsPageController {
 
 interface OptionsPageState {
   abortController: AbortController;
-  canvasEventAbortController: AbortController | null;
-  canvasForOption: TrailCanvas;
+  canvasInput: GestureCanvasInput;
   currentlySetColorClass: string;
-  inputGesture: InputGesture;
   option: LibOption;
 }
 
@@ -36,75 +35,6 @@ const setElementDisplay = (element: HTMLElement | null, display: string): void =
 
 const saveOptions = (state: OptionsPageState): void => {
   void state.option.save().catch(console.error);
-};
-
-const createGestureTableRow = (def: GestureDefinition): HTMLTableRowElement => {
-  const row = document.createElement('tr');
-  const headerCell = document.createElement('th');
-  headerCell.textContent = def.id;
-
-  const dataCell = document.createElement('td');
-  const viewSpan = document.createElement('span');
-  viewSpan.className = 'views-gesture';
-
-  const input = document.createElement('input');
-  input.type = 'text';
-  input.className = 'input is-small input_gesture';
-  input.id = def.id;
-
-  const resetButton = document.createElement('button');
-  resetButton.type = 'button';
-  resetButton.className = 'button is-small is-text reset_gesture';
-  resetButton.dataset.target = def.id;
-
-  const deleteIcon = document.createElement('span');
-  deleteIcon.className = 'delete';
-  deleteIcon.setAttribute('aria-hidden', 'true');
-  resetButton.appendChild(deleteIcon);
-
-  dataCell.append(viewSpan, input, resetButton);
-  row.append(headerCell, dataCell);
-  return row;
-};
-
-const renderGestureTableRows = (): void => {
-  const tableBody = document.getElementById('gesture_table_body');
-  if (!tableBody) {
-    return;
-  }
-  const fragment = document.createDocumentFragment();
-  GESTURE_DEFINITIONS.forEach((def) => {
-    fragment.appendChild(createGestureTableRow(def));
-  });
-  tableBody.replaceChildren(fragment);
-};
-
-const setCanvasStyle = (canvas: TrailCanvas): void => {
-  canvas.setLineStyle('#000000', 1);
-  const ctx = canvas.getContext2d();
-  if (!ctx) {
-    return;
-  }
-  ctx.font = 'bold 30px \'Arial\'';
-  ctx.textBaseline = 'top';
-};
-
-const setGestureInputComponent = (
-  inputElement: HTMLInputElement,
-  gestureText: string,
-): void => {
-  inputElement.value = gestureText;
-  const viewElement = inputElement.parentElement?.querySelector<HTMLElement>('.views-gesture');
-  if (!viewElement) {
-    return;
-  }
-  if (gestureText) {
-    renderCommandArrows(viewElement, gestureText);
-    viewElement.setAttribute('aria-label', Command.replaceCommandToDisplay(gestureText));
-  } else {
-    viewElement.textContent = '\u00A0';
-    viewElement.removeAttribute('aria-label');
-  }
 };
 
 const reflectOptionSettingsOnScreen = (state: OptionsPageState): void => {
@@ -143,15 +73,7 @@ const reflectOptionSettingsOnScreen = (state: OptionsPageState): void => {
     });
   });
 
-  option.GESTURE_ID_LIST.forEach((key) => {
-    const inputEl = document.getElementById(key) as HTMLInputElement | null;
-    if (!inputEl || !inputEl.classList.contains('input_gesture')) {
-      console.error('ジェスチャ設定に必須なDOM要素が見つかりません, {' + key + '}');
-      return;
-    }
-    setGestureInputComponent(inputEl, option.getParam(key, '') as string);
-    setElementDisplay(inputEl, 'none');
-  });
+  reflectGestureSettingsOnScreen(option);
 };
 
 const reflectActiveTabToScreen = (state: OptionsPageState, target: HTMLElement): void => {
@@ -211,209 +133,7 @@ const reflectSelectedLanguageToScreen = (state: OptionsPageState): void => {
   langEnList.forEach((el) => setElementDisplay(el, enDisplay));
   langJaList.forEach((el) => setElementDisplay(el, jaDisplay));
 
-  document.querySelectorAll<HTMLInputElement>('input.input_gesture').forEach((target) => {
-    const headerCell = target.closest('tr')?.querySelector('th');
-    const gestureLabel = lang.gesture[target.id];
-    if (headerCell && gestureLabel) {
-      headerCell.textContent = gestureLabel[currentLanguage];
-    }
-  });
-};
-
-const abortCanvasEvents = (state: OptionsPageState): void => {
-  if (state.canvasEventAbortController) {
-    state.canvasEventAbortController.abort();
-    state.canvasEventAbortController = null;
-  }
-};
-
-const handleGestureChange = (state: OptionsPageState, inputElement: HTMLInputElement): void => {
-  const inputGestureForm = inputElement.value;
-  const targetActionName = inputElement.id;
-  const prevValue = inputElement.dataset.prevValue ?? '';
-
-  if (!/^[RDLU]*$/.test(inputGestureForm)) {
-    setGestureInputComponent(inputElement, prevValue);
-    return;
-  }
-
-  const registeredAction = state.option.isGestureAlreadyExist(inputGestureForm);
-  if (registeredAction !== false && registeredAction !== targetActionName) {
-    const currentLanguage = state.option.getLanguage();
-    const gestureLabel = lang.gesture[registeredAction][currentLanguage];
-    const message = lang.confirmGestureReplace[currentLanguage].replace('{action}', gestureLabel);
-    if (!window.confirm(message)) {
-      setGestureInputComponent(inputElement, prevValue);
-      return;
-    }
-
-    const registeredInput = document.getElementById(registeredAction) as HTMLInputElement | null;
-    if (registeredInput) {
-      setGestureInputComponent(registeredInput, '');
-    }
-    state.option.setParam(registeredAction, '');
-  }
-
-  setGestureInputComponent(inputElement, inputGestureForm);
-  setElementDisplay(inputElement, 'none');
-
-  state.option.setParam(targetActionName, inputGestureForm);
-  saveOptions(state);
-};
-
-const drawCanvasGuide = (
-  state: OptionsPageState,
-  drawCanvas: HTMLCanvasElement,
-  ctx: CanvasRenderingContext2D,
-): void => {
-  state.canvasForOption.clearCanvas();
-  ctx.globalAlpha = 0.5;
-  ctx.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
-  ctx.globalAlpha = 1.0;
-
-  lang.drawGesturePrompt[state.option.getLanguage()].forEach((text, index) => {
-    state.canvasForOption.drawText(text, 80, 180 + index * 80, '#ECECEC');
-  });
-};
-
-const getRelativeCanvasPoint = (drawCanvas: HTMLCanvasElement, event: MouseEvent): MousePoint => {
-  const rect = drawCanvas.getBoundingClientRect();
-  return new MousePoint(
-    event.pageX - (rect.left + window.scrollX),
-    event.pageY - (rect.top + window.scrollY),
-  );
-};
-
-const bindCanvasGestureEvents = (
-  state: OptionsPageState,
-  drawCanvas: HTMLCanvasElement,
-  inputElement: HTMLInputElement,
-): void => {
-  abortCanvasEvents(state);
-  state.canvasEventAbortController = new AbortController();
-  const {signal} = state.canvasEventAbortController;
-
-  drawCanvas.addEventListener('mousedown', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!event.isTrusted) {
-      return;
-    }
-    state.inputGesture.addPoint(getRelativeCanvasPoint(drawCanvas, event));
-  }, {signal});
-
-  drawCanvas.addEventListener('mousemove', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!event.isTrusted || event.buttons === 0) {
-      return;
-    }
-    state.inputGesture.addPoint(getRelativeCanvasPoint(drawCanvas, event));
-    if (state.inputGesture.isUpdateLine) {
-      state.inputGesture.updateAction(state.option);
-      state.canvasForOption.drawLine(
-        state.inputGesture.newLineFrom.x,
-        state.inputGesture.newLineFrom.y,
-        state.inputGesture.newLineTo.x,
-        state.inputGesture.newLineTo.y,
-      );
-    }
-  }, {signal});
-
-  drawCanvas.addEventListener('mouseup', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!event.isTrusted) {
-      return;
-    }
-    document.getElementById(drawCanvas.id)?.remove();
-    abortCanvasEvents(state);
-    setGestureInputComponent(inputElement, state.inputGesture.gestureCommands.rawString);
-    handleGestureChange(state, inputElement);
-  }, {signal});
-};
-
-const createGestureInputComponent = (
-  state: OptionsPageState,
-  inputElement: HTMLInputElement,
-): void => {
-  const ctx = state.canvasForOption.getContext2d();
-  if (!ctx) {
-    return;
-  }
-
-  const drawCanvas = state.canvasForOption.getCanvas();
-  document.body.appendChild(drawCanvas);
-  inputElement.dataset.prevValue = inputElement.value;
-  state.inputGesture.clear();
-  drawCanvasGuide(state, drawCanvas, ctx);
-  bindCanvasGestureEvents(state, drawCanvas, inputElement);
-};
-
-const registerResetGestureEvents = (state: OptionsPageState, signal: AbortSignal): void => {
-  document.querySelectorAll<HTMLButtonElement>('.reset_gesture').forEach((buttonElement) => {
-    buttonElement.addEventListener('click', (event) => {
-      if (!event.isTrusted) {
-        return;
-      }
-      const name = (event.currentTarget as HTMLButtonElement).dataset.target;
-      const targetInput = name ? (document.getElementById(name) as HTMLInputElement | null) : null;
-      if (!targetInput) {
-        return;
-      }
-      targetInput.value = '';
-      handleGestureChange(state, targetInput);
-    }, {signal});
-  });
-};
-
-const registerViewGestureEvents = (state: OptionsPageState, signal: AbortSignal): void => {
-  document.querySelectorAll<HTMLElement>('.views-gesture').forEach((viewElement) => {
-    viewElement.addEventListener('click', (event) => {
-      if (!event.isTrusted) {
-        return;
-      }
-      const target = event.currentTarget as HTMLElement;
-      const inputEl = target.parentElement?.querySelector<HTMLInputElement>('.input_gesture');
-      if (!inputEl) {
-        return;
-      }
-      setElementDisplay(inputEl, '');
-      inputEl.focus();
-      createGestureInputComponent(state, inputEl);
-    }, {signal});
-  });
-};
-
-const registerInputGestureEvents = (state: OptionsPageState, signal: AbortSignal): void => {
-  document.querySelectorAll<HTMLInputElement>('.input_gesture').forEach((inputElement) => {
-    inputElement.addEventListener('blur', (event) => {
-      const targetInput = event.currentTarget as HTMLInputElement;
-      const removeCanvas = document.getElementById(state.canvasForOption.getCanvasId());
-      if (removeCanvas) {
-        document.body.removeChild(removeCanvas);
-        abortCanvasEvents(state);
-      }
-      setElementDisplay(targetInput, 'none');
-    }, {signal});
-    inputElement.addEventListener('change', (event) => {
-      if (event.isTrusted) {
-        handleGestureChange(state, event.currentTarget as HTMLInputElement);
-      }
-    }, {signal});
-    inputElement.addEventListener('click', (event) => {
-      if (event.isTrusted) {
-        createGestureInputComponent(state, event.currentTarget as HTMLInputElement);
-      }
-    }, {signal});
-  });
-};
-
-const registerEventForGesture = (state: OptionsPageState): void => {
-  const {signal} = state.abortController;
-  registerResetGestureEvents(state, signal);
-  registerViewGestureEvents(state, signal);
-  registerInputGestureEvents(state, signal);
+  updateGestureTableLabels(currentLanguage);
 };
 
 const registerGeneralOptionEvents = (state: OptionsPageState): void => {
@@ -480,13 +200,12 @@ const registerEventForAllReset = (state: OptionsPageState): void => {
 
 export const initOptionsPage = async (): Promise<OptionsPageController> => {
   const abortController = new AbortController();
+  const option = new LibOption();
   const state: OptionsPageState = {
     abortController,
-    canvasEventAbortController: null,
-    canvasForOption: new TrailCanvas('gestureOptionCanvas', '10002'),
+    canvasInput: createGestureCanvasInput(option),
     currentlySetColorClass: '',
-    inputGesture: new InputGesture(),
-    option: new LibOption(),
+    option,
   };
   const {signal} = abortController;
 
@@ -497,23 +216,27 @@ export const initOptionsPage = async (): Promise<OptionsPageController> => {
   }, {signal});
 
   await state.option.load();
-  state.canvasForOption.setCanvasSize(500, 500);
 
   onReady(() => {
     renderGestureTableRows();
     initializeAndRegisterEventForTab(state);
     reflectSelectedLanguageToScreen(state);
     reflectOptionSettingsOnScreen(state);
-    setCanvasStyle(state.canvasForOption);
+    state.canvasInput.initStyle();
     registerGeneralOptionEvents(state);
-    registerEventForGesture(state);
+    registerGestureTableEvents({
+      canvasInput: state.canvasInput,
+      onSave: () => saveOptions(state),
+      option: state.option,
+      signal,
+    });
     registerEventForAllReset(state);
   }, signal);
 
   return {
     dispose: () => {
       abortController.abort();
-      abortCanvasEvents(state);
+      state.canvasInput.dispose();
     },
   };
 };
