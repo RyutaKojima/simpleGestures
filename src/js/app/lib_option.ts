@@ -71,15 +71,6 @@ class LibOption {
     }
   }
 
-  // noinspection JSUnusedGlobalSymbols
-  /**
-   * 永続化したデータのままを取得
-   * @return {null|string}
-   */
-  getRawStorageData(): null | string {
-    return this.storageData;
-  }
-
   /**
    * 永続化データを設定
    * @param {string | null} rawStorageData
@@ -184,24 +175,6 @@ class LibOption {
    */
   getEnabled(): boolean {
     return this.optionsInstance?.enabled ?? false;
-  }
-
-  /**
-   * 言語設定が「日本語」か？
-   * @return {boolean}
-   */
-  isJapanese(): boolean {
-    return this.getLanguage() === 'Japanese';
-  }
-
-  // noinspection JSUnusedGlobalSymbols
-  /**
-   * 言語設定が「英語」か？
-   *
-   * @return {boolean}
-   */
-  isEnglish(): boolean {
-    return this.getLanguage() === 'English';
   }
 
   /**

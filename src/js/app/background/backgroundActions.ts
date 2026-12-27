@@ -27,8 +27,6 @@ import actionWindowMaximize from './Action/window_maximize';
 import actionWindowMinimize from './Action/window_minimize';
 import actionWindowNormalize from './Action/window_normalize';
 
-export {isSafeUrl};
-
 type BackgroundActionHandler = (options?: GestureOptions) => void | Promise<void>;
 
 /**

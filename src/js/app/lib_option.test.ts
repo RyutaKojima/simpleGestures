@@ -39,9 +39,9 @@ describe('LibOption - loading and options management', () => {
 
   it('should initialize with default options when no storage data exists', () => {
     libOption.setRawStorageData(null);
-    expect(libOption.getRawStorageData()).toBeNull();
+    expect(libOption.storageData).toBeNull();
     expect(libOption.getEnabled()).toBe(true);
-    expect(libOption.isJapanese()).toBe(true);
+    expect(libOption.getLanguage()).toBe('Japanese');
     expect(libOption.getColorCode()).toBe('#FF0000');
   });
 
@@ -53,12 +53,12 @@ describe('LibOption - loading and options management', () => {
 
   it('should handle empty string or invalid JSON without crashing', () => {
     libOption.setRawStorageData('');
-    expect(libOption.getRawStorageData()).toBe('');
+    expect(libOption.storageData).toBe('');
     expect(libOption.getEnabled()).toBe(true);
     expect(libOption.getColorCode()).toBe('#FF0000');
 
     libOption.setRawStorageData('invalid json');
-    expect(libOption.getRawStorageData()).toBe('invalid json');
+    expect(libOption.storageData).toBe('invalid json');
     expect(libOption.getEnabled()).toBe(true);
     expect(libOption.getColorCode()).toBe('#FF0000');
   });
@@ -68,13 +68,12 @@ describe('LibOption - loading and options management', () => {
     localStorageMock.options = raw;
 
     await libOption.load();
-    expect(libOption.getRawStorageData()).toBe(raw);
+    expect(libOption.storageData).toBe(raw);
     expect(libOption.getLanguage()).toBe('English');
-    expect(libOption.isEnglish()).toBe(true);
 
     jest.spyOn(libOption.storage, 'load').mockRejectedValue(new Error('Storage error'));
     await expect(libOption.load()).rejects.toThrow('Storage error');
-    expect(libOption.getRawStorageData()).toBeNull();
+    expect(libOption.storageData).toBeNull();
   });
 });
 

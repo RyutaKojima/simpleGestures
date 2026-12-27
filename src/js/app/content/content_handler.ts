@@ -1,7 +1,7 @@
 import InputGesture from '../domains/Entities/InputGesture';
 import MousePoint from '../domains/ValueObjects/MousePoint';
 import Keyboard from '../keyboard';
-import Mouse, {HTMLChildElement, HTMLElementEvent} from '../mouse';
+import Mouse from '../mouse';
 import {isMacOrLinuxPlatform} from '../platform';
 import {backgroundResponse} from '../types/backgroundResponse';
 import {LineParameter, SendMessageParameter} from '../types/common';
@@ -19,7 +19,6 @@ export interface ContentHandlerOptions {
 interface VersionUpNotifier {
   confirmText: string;
   isAlreadyConfirmed: boolean;
-  isUpdated: boolean;
   updateCheckAndNotify: (error: Error) => boolean;
 }
 
@@ -27,7 +26,6 @@ interface ContentHandlerState {
   contentScripts: ContentScripts;
   inputGesture: InputGesture;
   inputKeyboard: Keyboard;
-  inputMouse: Mouse;
   nextMenuSkip: boolean;
   sendMessageToBackground: (param: SendMessageParameter) => Promise<backgroundResponse>;
   startTarget: Element | null;
@@ -55,13 +53,10 @@ const createVersionUpNotifier = (reloadPage: () => void): VersionUpNotifier => {
       '画面をリロードしますか？',
     ].join('\n'),
     isAlreadyConfirmed: false,
-    isUpdated: false,
     updateCheckAndNotify: (error: Error): boolean => {
       if (error.message !== 'Extension context invalidated.') {
         return false;
       }
-
-      versionUp.isUpdated = true;
 
       if (!versionUp.isAlreadyConfirmed) {
         if (window.confirm(versionUp.confirmText)) {
@@ -154,7 +149,7 @@ const attachGestureDisplay = (state: ContentHandlerState): void => {
 
 const handleMouseDown = (
   state: ContentHandlerState,
-  event: HTMLElementEvent<HTMLChildElement>,
+  event: MouseEvent,
 ): void => {
   if (!event.isTrusted || isExtensionDisabled(state)) {
     return;
@@ -168,13 +163,12 @@ const handleMouseDown = (
   }
 
   const buttonId = BUTTON_MAP[event.button] || event.button;
-  state.inputMouse.setOn(buttonId);
 
   if (buttonId !== Mouse.RIGHT_BUTTON) {
     return;
   }
 
-  state.startTarget = event.target;
+  state.startTarget = event.target as Element | null;
   state.inputGesture
     .setLinkUrl(Mouse.getHref(event))
     .addPoint(new MousePoint(event.pageX - scrollLeft(), event.pageY - scrollTop()));
@@ -223,13 +217,7 @@ const handleMouseMove = (state: ContentHandlerState, event: MouseEvent): void =>
 };
 
 const handleMouseUp = (state: ContentHandlerState, event: MouseEvent): void => {
-  if (!event.isTrusted) {
-    return;
-  }
-  const buttonId = BUTTON_MAP[event.button] || event.button;
-  state.inputMouse.setOff(buttonId);
-
-  if (isExtensionDisabled(state)) {
+  if (!event.isTrusted || isExtensionDisabled(state)) {
     return;
   }
 
@@ -343,7 +331,7 @@ const registerEventListeners = (
   }, {signal});
 
   document.addEventListener('mousedown', (event: MouseEvent) => {
-    handleMouseDown(state, event as HTMLElementEvent<HTMLChildElement>);
+    handleMouseDown(state, event);
   }, {signal});
   document.addEventListener('mousemove', (event: MouseEvent) => {
     handleMouseMove(state, event);
@@ -365,7 +353,6 @@ export const initContentHandler = (
     contentScripts,
     inputGesture: new InputGesture(),
     inputKeyboard: new Keyboard(),
-    inputMouse: new Mouse(),
     nextMenuSkip: false,
     sendMessageToBackground: createMessageSender(versionUp),
     startTarget: null,

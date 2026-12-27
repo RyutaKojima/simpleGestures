@@ -1,4 +1,4 @@
-import {backgroundActions, isSafeUrl} from './backgroundActions';
+import {backgroundActions} from './backgroundActions';
 
 const setupMocks = () => {
   globalThis.chrome = {
@@ -62,18 +62,6 @@ describe('backgroundActions', () => {
 
 describe('URL Validation and Sanitization', () => {
   beforeEach(setupMocks);
-
-  it('should correctly validate safe URLs with isSafeUrl', () => {
-    expect(isSafeUrl('https://example.com')).toBe(true);
-    expect(isSafeUrl('http://example.com/path')).toBe(true);
-    expect(isSafeUrl('javascript:alert(1)')).toBe(false);
-    expect(isSafeUrl('file:///etc/passwd')).toBe(false);
-    expect(isSafeUrl('data:text/html,test')).toBe(false);
-    expect(isSafeUrl('chrome://extensions')).toBe(false);
-    expect(isSafeUrl(null)).toBe(false);
-    expect(isSafeUrl('')).toBe(false);
-    expect(isSafeUrl(123 as unknown as string)).toBe(false);
-  });
 
   it('should sanitize unsafe href parameters when calling backgroundActions', async () => {
     backgroundActions('new_tab', 'javascript:alert(1)');

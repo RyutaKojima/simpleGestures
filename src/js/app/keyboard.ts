@@ -2,8 +2,6 @@
  * キーボードの状態を管理する
  */
 class Keyboard {
-  lockedCount: number;
-
   /**
    * キーボードの入力状態を記録する配列
    */
@@ -13,7 +11,6 @@ class Keyboard {
    * @constructor
    */
   constructor() {
-    this.lockedCount = 0;
     this.keyBuffer = {};
   }
 
@@ -29,28 +26,7 @@ class Keyboard {
    * @return {Keyboard}
    */
   reset(): Keyboard {
-    // console.log('reset keyboard');
     this.keyBuffer = {};
-    return this;
-  }
-
-  /**
-   * キーボードの押されたイベントをロックする
-   * @return {Keyboard}
-   */
-  lock(): Keyboard {
-    this.lockedCount++;
-    return this;
-  }
-
-  /**
-   * キーボードの押されたイベントをロック解除する
-   * @return {Keyboard}
-   */
-  unlock(): Keyboard {
-    if (this.lockedCount) {
-      this.lockedCount--;
-    }
     return this;
   }
 
@@ -69,12 +45,6 @@ class Keyboard {
    * @return {Keyboard}
    */
   setOn(keyCode: string): Keyboard {
-    if (this.lockedCount) {
-      return this;
-    }
-
-    // console.log('on keyboard: ' + keyCode);
-
     this.keyBuffer[keyCode] = true;
 
     return this;
@@ -86,8 +56,6 @@ class Keyboard {
    * @return {Keyboard}
    */
   setOff(keyCode: string): Keyboard {
-    // console.log('off keyboard: ' + keyCode);
-
     this.keyBuffer[keyCode] = false;
     return this;
   }

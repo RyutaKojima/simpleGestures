@@ -57,8 +57,6 @@ class TrailCanvas {
    * @param {number} height
    */
   setCanvasSize(width: number, height: number): void {
-    // this.myCanvas.style.width    = width + "px";
-    // this.myCanvas.style.height   = height + "px";
     this.myCanvas.width = width;
     this.myCanvas.height = height;
   }
