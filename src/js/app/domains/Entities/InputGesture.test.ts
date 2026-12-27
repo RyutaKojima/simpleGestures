@@ -74,4 +74,13 @@ describe('InputGesture - boundary cases', () => {
     expect(inputGesture.newLineFrom).toEqual(new MousePoint(0, 0));
     expect(inputGesture.newLineTo).toEqual(first);
   });
+
+  it('should return empty string for unknown gestureActionCode', () => {
+    const inputGesture = new InputGesture();
+    const option = new LibOption();
+    option.setRawStorageData(null);
+
+    inputGesture.gestureActionCode = 'non_existent_action';
+    expect(inputGesture.gestureActionName(option)).toBe('');
+  });
 });
