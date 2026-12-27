@@ -41,42 +41,28 @@ export type ContentActionCode = 'back' | 'forward' | 'scroll_bottom' | 'scroll_t
 
 export type BackgroundActionCode = Exclude<GestureActionCode, ContentActionCode> | 'restart';
 
-export type GestureOptionKey =
-  | 'gestureBack'
-  | 'gestureCloseAll'
-  | 'gestureCloseAllBackground'
-  | 'gestureCloseLeftTab'
-  | 'gestureCloseLeftTabWithoutPinned'
-  | 'gestureCloseRightTab'
-  | 'gestureCloseRightTabWithoutPinned'
-  | 'gestureCloseTab'
-  | 'gestureCloseTabWithoutPinned'
-  | 'gestureDuplicateTab'
-  | 'gestureForward'
-  | 'gestureLastActiveTab'
-  | 'gestureLastTab'
-  | 'gestureNewTab'
-  | 'gestureNewTabBackground'
-  | 'gestureNextTab'
-  | 'gestureOpenExtension'
-  | 'gestureOpenOption'
-  | 'gesturePinTab'
-  | 'gesturePrevTab'
-  | 'gestureReload'
-  | 'gestureReloadAll'
-  | 'gestureReloadWithoutCache'
-  | 'gestureScrollBottom'
-  | 'gestureScrollTop'
-  | 'gestureWindowMaximize'
-  | 'gestureWindowMinimize'
-  | 'gestureWindowNormalize';
+type SnakeToCamel<S extends string> = S extends `${infer Head}_${infer Tail}`
+  ? `${Head}${Capitalize<SnakeToCamel<Tail>>}`
+  : S;
 
-export interface GestureDefinition {
-  defaultCommand: string;
-  id: GestureId;
-  label: GestureLabel;
-  optionKey: GestureOptionKey;
-}
+export type GestureOptionKey = SnakeToCamel<GestureId>;
+
+export type GestureDefinition = {
+  [K in GestureId]: {
+    defaultCommand: string;
+    id: K;
+    label: GestureLabel;
+    optionKey: SnakeToCamel<K>;
+  };
+}[GestureId];
+
+export const GESTURE_PREFIX = 'gesture_';
+
+export const toGestureActionCode = (id: GestureId): GestureActionCode =>
+  id.slice(GESTURE_PREFIX.length) as GestureActionCode;
+
+export const toGestureId = (actionCode: string): string =>
+  `${GESTURE_PREFIX}${actionCode}`;
 
 /**
  * 全有効ジェスチャの単一情報源（表示順・ID・Optionキー・既定コマンド・多言語ラベル）。

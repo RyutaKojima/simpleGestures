@@ -1,3 +1,4 @@
+import {toGestureId} from '../../gestures';
 import lang from '../../lang';
 import LibOption from '../../lib_option';
 import MousePoint from '../ValueObjects/MousePoint';
@@ -122,6 +123,6 @@ export default class InputGesture {
     if (!this.gestureActionCode) {
       return '';
     }
-    return lang.gesture[`gesture_${this.gestureActionCode}`]?.[option.getLanguage()] ?? '';
+    return lang.gesture[toGestureId(this.gestureActionCode)]?.[option.getLanguage()] ?? '';
   }
 }
