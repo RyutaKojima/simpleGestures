@@ -1,9 +1,5 @@
-import {chromeTabs} from '../chrome-wrapper/chromeTabs';
+import {reloadActiveTab} from './reload_active_tab';
 
 export default async (): Promise<void> => {
-  const activeTab = await chromeTabs.getActiveTab();
-  if (!activeTab) {
-    return;
-  }
-  chromeTabs.reload(activeTab, true);
+  await reloadActiveTab(true);
 };

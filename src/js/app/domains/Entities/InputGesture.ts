@@ -119,8 +119,9 @@ export default class InputGesture {
      * @return {string}
      */
   public gestureActionName(option: LibOption): string {
-    return this.gestureActionCode ?
-          lang.gesture['gesture_' + this.gestureActionCode][option.getLanguage()] :
-          '';
+    if (!this.gestureActionCode) {
+      return '';
+    }
+    return lang.gesture[`gesture_${this.gestureActionCode}`]?.[option.getLanguage()] ?? '';
   }
 }

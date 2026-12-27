@@ -3,6 +3,7 @@ import Command from '../js/app/domains/Entities/Gestures/Command';
 import {GESTURE_DEFINITIONS, GestureDefinition, LanguageCode} from '../js/app/gestures';
 import lang from '../js/app/lang';
 import LibOption from '../js/app/lib_option';
+import {setElementDisplay} from './dom_utils';
 import {GestureCanvasInput} from './gesture_canvas_input';
 
 export interface GestureTableEventParams {
@@ -11,12 +12,6 @@ export interface GestureTableEventParams {
   option: LibOption;
   signal: AbortSignal;
 }
-
-const setElementDisplay = (element: HTMLElement | null, display: string): void => {
-  if (element) {
-    element.style.display = display;
-  }
-};
 
 const createGestureTableRow = (def: GestureDefinition): HTMLTableRowElement => {
   const row = document.createElement('tr');
