@@ -463,3 +463,109 @@ test('クロスオリジンリンクを別タブで開くと元リンクが既�
     })
     .toBe(false);
 });
+
+const drawHorizontalGestureForInput = async (
+  optionsPage: Page,
+  inputId: string,
+): Promise<void> => {
+  const row = optionsPage.locator(`input#${inputId}`).locator('..');
+  await row.locator('.views-gesture').click();
+  const canvas = optionsPage.locator('#gestureOptionCanvas');
+  await expect(canvas).toBeVisible();
+
+  const box = await canvas.boundingBox();
+  if (!box) {
+    throw new Error('gestureOptionCanvas の boundingBox が取得できませんでした。');
+  }
+  const startX = box.x + box.width / 2 - 60;
+  const startY = box.y + box.height / 2;
+  await optionsPage.mouse.move(startX, startY);
+  await optionsPage.mouse.down({ button: 'left' });
+  await optionsPage.mouse.move(startX + 120, startY, { steps: 10 });
+  await optionsPage.mouse.up({ button: 'left' });
+};
+
+test('Ctrl キー押下中はマウスジェスチャが無効化される', async ({
+  baseUrl,
+  context,
+  extensionId,
+}) => {
+  await findOrWaitForOptionsPage(context, extensionId);
+  const page = await context.newPage();
+  await page.goto(`${baseUrl}/page-a`);
+  await page.locator('#target-link').click();
+  await expect(page).toHaveURL(`${baseUrl}/page-b`);
+  await waitForContentScriptReady(page);
+
+  await page.keyboard.down('Control');
+  try {
+    await drawRightGesture(
+      page,
+      [
+        { x: 360, y: 260 },
+        { x: 200, y: 260 },
+      ],
+      async () => {
+        await expect(page.locator('#gestureTrailCanvas')).toHaveCount(0);
+      },
+    );
+  } finally {
+    await page.keyboard.up('Control');
+  }
+  await expect(page).toHaveURL(`${baseUrl}/page-b`);
+});
+
+test('ジェスチャ重複時の確認ダイアログでキャンセルと上書きが動作する', async ({
+  context,
+  extensionId,
+}) => {
+  const optionsPage = await findOrWaitForOptionsPage(context, extensionId);
+  await optionsPage.waitForLoadState('load');
+
+  await expect(optionsPage.locator('#gesture_forward')).toHaveValue('R');
+  await expect(optionsPage.locator('#gesture_scroll_top')).toHaveValue('');
+
+  optionsPage.once('dialog', (dialog) => dialog.dismiss());
+  await drawHorizontalGestureForInput(optionsPage, 'gesture_scroll_top');
+  await expect(optionsPage.locator('#gesture_scroll_top')).toHaveValue('');
+  await expect(optionsPage.locator('#gesture_forward')).toHaveValue('R');
+
+  optionsPage.once('dialog', (dialog) => dialog.accept());
+  await drawHorizontalGestureForInput(optionsPage, 'gesture_scroll_top');
+  await expect(optionsPage.locator('#gesture_scroll_top')).toHaveValue('R');
+  await expect(optionsPage.locator('#gesture_forward')).toHaveValue('');
+});
+
+test('ドメイン除外リストに現在サイトを追加すると即座にジェスチャが無効化される', async ({
+  baseUrl,
+  context,
+  extensionId,
+}) => {
+  const optionsPage = await findOrWaitForOptionsPage(context, extensionId);
+  await optionsPage.waitForLoadState('load');
+
+  const page = await context.newPage();
+  await page.goto(`${baseUrl}/page-a`);
+  await waitForContentScriptReady(page);
+
+  await optionsPage.bringToFront();
+  await optionsPage.locator('#tab_btn1').click();
+  const hostname = new URL(baseUrl).hostname;
+  const textarea = optionsPage.locator('#disabled_domains');
+  await textarea.fill(hostname);
+  await textarea.blur();
+  await optionsPage.waitForTimeout(200);
+
+  await page.bringToFront();
+  await drawRightGesture(
+    page,
+    [
+      { x: 200, y: 260 },
+      { x: 360, y: 260 },
+    ],
+    async () => {
+      await expect(page.locator('#gestureTrailCanvas')).toHaveCount(0);
+    },
+  );
+  await expect(page).toHaveURL(`${baseUrl}/page-a`);
+});
