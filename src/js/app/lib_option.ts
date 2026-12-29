@@ -2,6 +2,7 @@ import Option, {DEFAULT_OPTION_VALUES} from './domains/ValueObjects/option';
 import {
   GESTURE_DEFINITIONS,
   GESTURE_ID_LIST,
+  GestureId,
   LanguageCode,
   toGestureActionCode,
 } from './gestures';
@@ -103,7 +104,7 @@ class LibOption {
   private rebuildGestureHash(): void {
     this.gestureHash = {};
     GESTURE_DEFINITIONS.forEach((def) => {
-      const command = this.optionsInstance?.[def.optionKey] ?? '';
+      const command = this.optionsInstance?.getGesture(def.id) ?? '';
       if (command) {
         this.gestureHash[command] = toGestureActionCode(def.id);
       }
@@ -155,6 +156,9 @@ class LibOption {
    * @return {T}
    */
   getParam<T>(paramName: string, defaultValue: T): T {
+    if (this.optionsInstance !== null && this.enableGestureParam(paramName)) {
+      return this.optionsInstance.getGesture(paramName as GestureId) as unknown as T;
+    }
     const camelParamName = this.resolveOptionKey(paramName);
     if (camelParamName !== null) {
       const record = this.optionsInstance as unknown as Record<string, unknown>;
@@ -277,8 +281,9 @@ class LibOption {
     if (!gesture) {
       return false;
     }
-    return GESTURE_DEFINITIONS.find((def) => this.optionsInstance?.[def.optionKey] === gesture)?.id
-      ?? false;
+    return GESTURE_DEFINITIONS.find(
+      (def) => this.optionsInstance?.getGesture(def.id) === gesture,
+    )?.id ?? false;
   }
 
   /**
