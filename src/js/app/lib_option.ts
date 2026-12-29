@@ -41,6 +41,7 @@ class LibOption {
      */
     this.OPTION_ID_LIST = [
       'color_code',
+      'gesture_distance',
       'line_width',
     ];
 
@@ -199,6 +200,14 @@ class LibOption {
   }
 
   /**
+   * 無効化するドメイン一覧を返す
+   * @return {readonly string[]}
+   */
+  getDisabledDomains(): readonly string[] {
+    return this.optionsInstance?.disabledDomains ?? DEFAULT_OPTION_VALUES.disabledDomains;
+  }
+
+  /**
    * 言語設定を返す
    * @return {'Japanese'|'English'}
    */
@@ -213,6 +222,14 @@ class LibOption {
    */
   getColorCode(): string {
     return this.optionsInstance?.colorCode ?? DEFAULT_OPTION_VALUES.colorCode;
+  }
+
+  /**
+   * ジェスチャの認識開始距離(px)を返す
+   * @return {number}
+   */
+  getGestureDistance(): number {
+    return this.optionsInstance?.gestureDistance ?? DEFAULT_OPTION_VALUES.gestureDistance;
   }
 
   /**

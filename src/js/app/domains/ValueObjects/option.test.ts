@@ -80,4 +80,28 @@ describe('Option - defaults and line_width boundaries', () => {
     expect(opt.gestureReloadWithoutCache).toBe('UD');
     expect(opt.serialize()).toHaveProperty('gesture_reload_without_cache', 'UD');
   });
+
+  it('should validate disabled_domains and gesture_distance boundaries', () => {
+    const defaultOpt = new Option();
+    expect(defaultOpt.disabledDomains).toEqual([]);
+    expect(defaultOpt.gestureDistance).toBe(10);
+
+    expect(new Option({ gesture_distance: 5 }).gestureDistance).toBe(5);
+    expect(new Option({ gesture_distance: 100 }).gestureDistance).toBe(100);
+    expect(new Option({ gesture_distance: 4 }).gestureDistance).toBe(10);
+    expect(new Option({ gesture_distance: 101 }).gestureDistance).toBe(10);
+    expect(new Option({ gesture_distance: 12.5 }).gestureDistance).toBe(10);
+    expect(new Option({ gesture_distance: 'abc' }).gestureDistance).toBe(10);
+
+    const opt = new Option({
+      disabled_domains: 'Example.com\n*.example.org\nexample.com\ninvalid domain',
+      gesture_distance: '25',
+    });
+    expect(opt.disabledDomains).toEqual(['example.com', '*.example.org']);
+    expect(opt.gestureDistance).toBe(25);
+    expect(opt.serialize()).toMatchObject({
+      disabled_domains: ['example.com', '*.example.org'],
+      gesture_distance: 25,
+    });
+  });
 });
