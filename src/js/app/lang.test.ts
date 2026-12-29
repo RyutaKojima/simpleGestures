@@ -18,6 +18,12 @@ describe('lang', () => {
     for (const id of GESTURE_ID_LIST) {
       expect(lang.gesture[id]).toBeDefined();
     }
+    expect(lang.exportOptionsSuccess.English).toBeTruthy();
+    expect(lang.exportOptionsSuccess.Japanese).toBeTruthy();
+    expect(lang.importOptionsInvalid.English).toBeTruthy();
+    expect(lang.importOptionsInvalid.Japanese).toBeTruthy();
+    expect(lang.importOptionsSuccess.English).toBeTruthy();
+    expect(lang.importOptionsSuccess.Japanese).toBeTruthy();
     expect(lang.resetGestureButton.English).toContain('{action}');
     expect(lang.resetGestureButton.Japanese).toContain('{action}');
   });

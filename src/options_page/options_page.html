@@ -207,6 +207,21 @@
 				</div>
 			</div>
 
+			<div class="box io-box">
+				<div class="io-actions">
+					<button id="export_options" type="button" class="button">
+						<span class="class_English">Export settings</span>
+						<span class="class_Japanese">設定をエクスポート</span>
+					</button>
+					<button id="import_options" type="button" class="button">
+						<span class="class_English">Import settings</span>
+						<span class="class_Japanese">設定をインポート</span>
+					</button>
+					<input type="file" id="import_options_file" class="is-hidden" accept="application/json,.json" />
+				</div>
+				<p id="io_status_message" class="help" role="status" aria-live="polite"></p>
+			</div>
+
 			<div class="box reset-box">
 				<button id="reset_all" class="button is-danger is-outlined">
 					<span class="delete" aria-hidden="true"></span>

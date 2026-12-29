@@ -32,6 +32,7 @@ export type GestureId =
   | 'gesture_scroll_bottom'
   | 'gesture_scroll_top'
   | 'gesture_stop'
+  | 'gesture_tab_history_back'
   | 'gesture_window_maximize'
   | 'gesture_window_minimize'
   | 'gesture_window_normalize';
@@ -203,6 +204,15 @@ export const GESTURE_DEFINITIONS: readonly GestureDefinition[] = [
       Japanese: '直前に開いていたタブへ',
     },
     optionKey: 'gestureLastActiveTab',
+  },
+  {
+    defaultCommand: '',
+    id: 'gesture_tab_history_back',
+    label: {
+      English: 'Go back in active tab history',
+      Japanese: 'アクティブタブ履歴をさかのぼる',
+    },
+    optionKey: 'gestureTabHistoryBack',
   },
   {
     defaultCommand: '',

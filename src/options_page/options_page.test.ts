@@ -442,6 +442,26 @@ describe('options_page disabled_domains and gesture_distance', () => {
   });
 });
 
+describe('options_page import integration', () => {
+  afterEach(cleanupOptionsPage);
+
+  it('should refresh screen and language after importing settings JSON', async () => {
+    const env = await setupOptionsPage();
+    const fileInput = document.getElementById('import_options_file') as HTMLInputElement;
+    const payload = JSON.stringify({language: 'English', line_width: 18});
+    const file = new File([payload], 'options.json', {type: 'application/json'});
+    Object.defineProperty(file, 'text', {value: () => Promise.resolve(payload)});
+    Object.defineProperty(fileInput, 'files', {configurable: true, value: [file]});
+
+    fileInput.dispatchEvent(createTrustedEvent('change'));
+    await flushPromises();
+
+    expect((document.getElementById('languageEnglish') as HTMLInputElement).checked).toBe(true);
+    expect((document.getElementById('line_width') as HTMLInputElement).value).toBe('18');
+    expect(env.getSavedOptions()).toMatchObject({language: 'English', line_width: 18});
+  });
+});
+
 describe('options_page gesture canvas and reset', () => {
   let env: OptionsPageTestEnv;
 

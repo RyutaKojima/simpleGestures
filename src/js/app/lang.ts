@@ -13,7 +13,10 @@ interface LanguageConfig {
   confirmGestureReplace: GestureLabel;
   confirmOptionReset: GestureLabel;
   drawGesturePrompt: LanguageLines;
+  exportOptionsSuccess: GestureLabel;
   gesture: Languages;
+  importOptionsInvalid: GestureLabel;
+  importOptionsSuccess: GestureLabel;
   resetGestureButton: GestureLabel;
 }
 
@@ -30,8 +33,20 @@ const lang: LanguageConfig = {
     English: ['Please draw a gesture', '   with this frame   '],
     Japanese: ['この枠内にジェスチャを', '　　描いてください　　'],
   },
+  exportOptionsSuccess: {
+    English: 'Settings exported.',
+    Japanese: '設定をエクスポートしました。',
+  },
   gesture: {
     ...GESTURE_LABEL_MAP,
+  },
+  importOptionsInvalid: {
+    English: 'Invalid settings file.',
+    Japanese: '無効な設定ファイルです。',
+  },
+  importOptionsSuccess: {
+    English: 'Settings imported.',
+    Japanese: '設定をインポートしました。',
   },
   resetGestureButton: {
     English: 'Clear gesture for {action}',
