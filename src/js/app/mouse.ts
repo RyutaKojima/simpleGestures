@@ -5,13 +5,6 @@ import {normalizeSafeHttpUrl} from './url';
  */
 class Mouse {
   /**
-   * @return {number}
-   */
-  static get RIGHT_BUTTON(): number {
-    return 3;
-  }
-
-  /**
    * マウスイベントから、リンクURLを取得して返す
    *
    * @param {Object} mouseevent

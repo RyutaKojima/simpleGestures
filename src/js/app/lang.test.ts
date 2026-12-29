@@ -10,7 +10,7 @@ describe('lang', () => {
     expect(lang.drawGesturePrompt.Japanese).toHaveLength(2);
   });
 
-  it('should contain gesture mappings for all gesture IDs and restart fallback', () => {
+  it('should contain gesture mappings for all gesture IDs and reset button label', () => {
     expect(lang.gesture.gesture_back).toEqual({
       English: 'Back',
       Japanese: '戻る',
@@ -18,6 +18,7 @@ describe('lang', () => {
     for (const id of GESTURE_ID_LIST) {
       expect(lang.gesture[id]).toBeDefined();
     }
-    expect(lang.gesture.gesture_restart).toBeDefined();
+    expect(lang.resetGestureButton.English).toContain('{action}');
+    expect(lang.resetGestureButton.Japanese).toContain('{action}');
   });
 });

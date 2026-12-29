@@ -31,6 +31,7 @@ export type GestureId =
   | 'gesture_reload_without_cache'
   | 'gesture_scroll_bottom'
   | 'gesture_scroll_top'
+  | 'gesture_stop'
   | 'gesture_window_maximize'
   | 'gesture_window_minimize'
   | 'gesture_window_normalize';
@@ -39,7 +40,7 @@ export type GestureActionCode = GestureId extends `gesture_${infer Code}` ? Code
 
 export type ContentActionCode = 'back' | 'forward' | 'scroll_bottom' | 'scroll_top' | 'stop';
 
-export type BackgroundActionCode = Exclude<GestureActionCode, ContentActionCode> | 'restart';
+export type BackgroundActionCode = Exclude<GestureActionCode, ContentActionCode>;
 
 type SnakeToCamel<S extends string> = S extends `${infer Head}_${infer Tail}`
   ? `${Head}${Capitalize<SnakeToCamel<Tail>>}`
@@ -130,6 +131,15 @@ export const GESTURE_DEFINITIONS: readonly GestureDefinition[] = [
       Japanese: '全てのページを再読み込み',
     },
     optionKey: 'gestureReloadAll',
+  },
+  {
+    defaultCommand: '',
+    id: 'gesture_stop',
+    label: {
+      English: 'Stop loading',
+      Japanese: 'ページの読み込みを停止',
+    },
+    optionKey: 'gestureStop',
   },
   {
     defaultCommand: 'R',

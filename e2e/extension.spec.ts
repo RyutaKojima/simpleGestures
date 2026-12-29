@@ -26,8 +26,8 @@ const findOrWaitForOptionsPage = async (
   return matchedPage!;
 };
 
-const registerUpGestureForScrollBottom = async (optionsPage: Page): Promise<void> => {
-  const row = optionsPage.locator('input#gesture_scroll_bottom').locator('..');
+const registerUpGestureForInput = async (optionsPage: Page, inputId: string): Promise<void> => {
+  const row = optionsPage.locator(`input#${inputId}`).locator('..');
   await row.locator('.views-gesture').click();
   const canvas = optionsPage.locator('#gestureOptionCanvas');
   await expect(canvas).toBeVisible();
@@ -43,7 +43,7 @@ const registerUpGestureForScrollBottom = async (optionsPage: Page): Promise<void
   await optionsPage.mouse.move(startX, startY - 120, { steps: 10 });
   await optionsPage.mouse.up({ button: 'left' });
 
-  await expect(optionsPage.locator('#gesture_scroll_bottom')).toHaveValue('U');
+  await expect(optionsPage.locator(`#${inputId}`)).toHaveValue('U');
   await optionsPage.waitForTimeout(200);
 };
 
@@ -56,7 +56,7 @@ test('初回インストール時に設定ページが自動起動し CSP/コン
   await optionsPage.reload();
   await optionsPage.waitForLoadState('load');
 
-  await expect(optionsPage.locator('input.input_gesture')).toHaveCount(28);
+  await expect(optionsPage.locator('input.input_gesture')).toHaveCount(29);
   await expect(optionsPage.locator('#enabled')).toBeChecked();
   await expect(optionsPage.locator('#gesture_new_tab')).toHaveValue('D');
   const newTabCell = optionsPage.locator('input#gesture_new_tab').locator('..');
@@ -81,7 +81,7 @@ test('設定ページでのタブ・言語切替、キャンバス登録、永�
   await optionsPage.locator('#tab_btn2').click();
   await expect(optionsPage.locator('#content-gesture')).toBeVisible();
 
-  await registerUpGestureForScrollBottom(optionsPage);
+  await registerUpGestureForInput(optionsPage, 'gesture_scroll_bottom');
   const scrollBottomCell = optionsPage.locator('input#gesture_scroll_bottom').locator('..');
   await expect(scrollBottomCell.locator('.views-gesture svg')).toHaveCount(1);
 
@@ -204,7 +204,7 @@ test('設定変更（スクロール割り当て・拡張無効化）が実 Web 
 }) => {
   const optionsPage = await findOrWaitForOptionsPage(context, extensionId);
   await optionsPage.waitForLoadState('load');
-  await registerUpGestureForScrollBottom(optionsPage);
+  await registerUpGestureForInput(optionsPage, 'gesture_scroll_bottom');
 
   const page1 = await context.newPage();
   await page1.goto(`${baseUrl}/page-a`);
@@ -370,27 +370,6 @@ test('OS 別の右クリックイベント順序とコンテキストメニュ�
     await assertUnixRightClickBehavior(page, baseUrl);
   }
 });
-
-const registerUpGestureForInput = async (optionsPage: Page, inputId: string): Promise<void> => {
-  const row = optionsPage.locator(`input#${inputId}`).locator('..');
-  await row.locator('.views-gesture').click();
-  const canvas = optionsPage.locator('#gestureOptionCanvas');
-  await expect(canvas).toBeVisible();
-
-  const box = await canvas.boundingBox();
-  if (!box) {
-    throw new Error('gestureOptionCanvas の boundingBox が取得できませんでした。');
-  }
-  const startX = box.x + box.width / 2;
-  const startY = box.y + box.height / 2 + 40;
-  await optionsPage.mouse.move(startX, startY);
-  await optionsPage.mouse.down({ button: 'left' });
-  await optionsPage.mouse.move(startX, startY - 120, { steps: 10 });
-  await optionsPage.mouse.up({ button: 'left' });
-
-  await expect(optionsPage.locator(`#${inputId}`)).toHaveValue('U');
-  await optionsPage.waitForTimeout(200);
-};
 
 test('直前に開いていたタブへ切り替えるアクションが複数タブ間で往復動作する', async ({
   baseUrl,
