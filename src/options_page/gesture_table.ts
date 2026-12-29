@@ -62,10 +62,19 @@ export const renderGestureTableRows = (): void => {
  */
 export const updateGestureTableLabels = (language: LanguageCode): void => {
   document.querySelectorAll<HTMLInputElement>('input.input_gesture').forEach((target) => {
-    const headerCell = target.closest('tr')?.querySelector('th');
+    const row = target.closest('tr');
+    const headerCell = row?.querySelector('th');
     const gestureLabel = lang.gesture[target.id];
     if (headerCell && gestureLabel) {
       headerCell.textContent = gestureLabel[language];
+    }
+    const resetButton = row?.querySelector<HTMLButtonElement>('.reset_gesture');
+    if (resetButton && gestureLabel) {
+      const actionLabel = gestureLabel[language];
+      resetButton.setAttribute(
+        'aria-label',
+        lang.resetGestureButton[language].replace('{action}', actionLabel),
+      );
     }
   });
 };

@@ -97,6 +97,8 @@ const reflectActiveTabToScreen = (state: OptionsPageState, target: HTMLElement):
 
   const switchDomList = document.querySelectorAll<HTMLElement>('.js-switch-color');
   const allChangeableTabs = document.querySelectorAll<HTMLElement>('.changeTab');
+  allChangeableTabs.forEach((el) => el.setAttribute('aria-selected', 'false'));
+  target.setAttribute('aria-selected', 'true');
   if (state.currentlySetColorClass) {
     switchDomList.forEach((el) => el.classList.remove(state.currentlySetColorClass));
     allChangeableTabs.forEach((el) => el.classList.remove(state.currentlySetColorClass));
@@ -113,6 +115,13 @@ const initializeAndRegisterEventForTab = (state: OptionsPageState): void => {
   document.querySelectorAll<HTMLElement>('.changeTab').forEach((tabElement) => {
     addTrustedEventListener(tabElement, 'click', (event) => {
       reflectActiveTabToScreen(state, event.currentTarget as HTMLElement);
+    }, signal);
+    addTrustedEventListener(tabElement, 'keydown', (event) => {
+      const keyboardEvent = event as KeyboardEvent;
+      if (keyboardEvent.key === 'Enter' || keyboardEvent.key === ' ') {
+        keyboardEvent.preventDefault();
+        reflectActiveTabToScreen(state, event.currentTarget as HTMLElement);
+      }
     }, signal);
   });
 
@@ -135,6 +144,31 @@ const reflectSelectedLanguageToScreen = (state: OptionsPageState): void => {
   updateGestureTableLabels(currentLanguage);
 };
 
+const isValidLineWidthValue = (rawValue: string): boolean => {
+  const trimmed = rawValue.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return false;
+  }
+  const parsed = Number(trimmed);
+  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 50;
+};
+
+const syncLineWidthValidation = (
+  input: HTMLInputElement,
+  isValid: boolean,
+  value: number,
+): void => {
+  const helpElement = document.getElementById('line_width_help');
+  input.classList.toggle('is-danger', !isValid);
+  helpElement?.classList.toggle('is-danger', !isValid);
+  if (isValid) {
+    input.removeAttribute('aria-invalid');
+  } else {
+    input.setAttribute('aria-invalid', 'true');
+  }
+  input.value = String(value);
+};
+
 const bindInputChangeEvent = (
   state: OptionsPageState,
   idName: string,
@@ -145,7 +179,18 @@ const bindInputChangeEvent = (
     return;
   }
   addTrustedEventListener(element, 'change', (event) => {
-    state.option.setParam(idName, readValue(event.currentTarget as HTMLInputElement));
+    const input = event.currentTarget as HTMLInputElement;
+    const rawValue = readValue(input);
+    const isLineWidthValid =
+      idName !== 'line_width' || isValidLineWidthValue(String(rawValue));
+    if (idName === 'line_width' && !isLineWidthValid) {
+      syncLineWidthValidation(input, false, state.option.getLineWidth());
+      return;
+    }
+    state.option.setParam(idName, rawValue);
+    if (idName === 'line_width') {
+      syncLineWidthValidation(input, true, state.option.getLineWidth());
+    }
     saveOptions(state);
   }, state.abortController.signal);
 };
