@@ -1,3 +1,4 @@
+import {isHostnameDisabled} from '../domain_matcher';
 import InputGesture from '../domains/Entities/InputGesture';
 import MousePoint from '../domains/ValueObjects/MousePoint';
 import Keyboard from '../keyboard';
@@ -74,7 +75,12 @@ const createVersionUpNotifier = (reloadPage: () => void): VersionUpNotifier => {
 };
 
 const isExtensionDisabled = (state: ContentHandlerState): boolean =>
-  !state.contentScripts.option.getEnabled() || state.versionUp.isAlreadyConfirmed;
+  !state.contentScripts.option.getEnabled()
+  || state.versionUp.isAlreadyConfirmed
+  || isHostnameDisabled(
+    window.location.hostname,
+    state.contentScripts.option.getDisabledDomains(),
+  );
 
 // Ctrlが押された状態だと、マウスジェスチャ無効な仕様
 const canHandleGestureMouseEvent = (
@@ -136,7 +142,7 @@ const handleMouseDown = (
   state.startTarget = event.target as Element | null;
   state.inputGesture
     .setLinkUrl(Mouse.getHref(event))
-    .addPoint(getViewportMousePoint(event));
+    .addPoint(getViewportMousePoint(event), state.contentScripts.option.getGestureDistance());
 
   if (state.inputGesture.isUpdateLine) {
     state.inputGesture.updateAction(state.contentScripts.option);
@@ -154,7 +160,10 @@ const handleMouseMove = (state: ContentHandlerState, event: MouseEvent): void =>
     return;
   }
 
-  state.inputGesture.addPoint(getViewportMousePoint(event));
+  state.inputGesture.addPoint(
+    getViewportMousePoint(event),
+    state.contentScripts.option.getGestureDistance(),
+  );
 
   if (state.inputGesture.isUpdateLine) {
     state.inputGesture.updateAction(state.contentScripts.option);
