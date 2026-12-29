@@ -57,6 +57,21 @@
 						</tr>
 						<tr>
 							<th>
+								<label for="disabled_domains">
+									<span class="class_English">Disabled sites (domains)</span>
+									<span class="class_Japanese">無効にするサイト（ドメイン）</span>
+								</label>
+							</th>
+							<td>
+								<textarea class="textarea" id="disabled_domains" rows="4" aria-describedby="disabled_domains_help" placeholder="example.com&#10;*.example.org"></textarea>
+								<p id="disabled_domains_help" class="help">
+									<span class="class_English">One domain per line. Use *.example.com to include subdomains.</span>
+									<span class="class_Japanese">1行に1ドメインを入力してください。サブドメインを含める場合は *.example.com と指定します。</span>
+								</p>
+							</td>
+						</tr>
+						<tr>
+							<th>
 								<span class="class_English">Use Language</span>
 								<span class="class_Japanese">言語設定</span>
 							</th>
@@ -103,6 +118,30 @@
 								<p id="line_width_help" class="help">
 									<span class="class_English">Enter an integer between 1 and 50.</span>
 									<span class="class_Japanese">1〜50 の整数を入力してください。</span>
+								</p>
+							</td>
+						</tr>
+						<tr>
+							<th>
+								<label for="gesture_distance">
+									<span class="class_English">Gesture detection distance</span>
+									<span class="class_Japanese">ジェスチャの認識距離</span>
+								</label>
+							</th>
+							<td>
+								<div class="field has-addons">
+									<div class="control">
+										<input class="input" type="number" id="gesture_distance" min="5" max="100" step="1" aria-describedby="gesture_distance_help" />
+									</div>
+									<div class="control">
+										<a class="button is-static">
+											px
+										</a>
+									</div>
+								</div>
+								<p id="gesture_distance_help" class="help">
+									<span class="class_English">Enter an integer between 5 and 100. Higher values reduce accidental triggers.</span>
+									<span class="class_Japanese">5〜100 の整数を入力してください。値を大きくすると誤認識が減ります。</span>
 								</p>
 							</td>
 						</tr>

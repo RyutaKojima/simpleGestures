@@ -393,6 +393,55 @@ describe('options_page line_width validation', () => {
   });
 });
 
+describe('options_page disabled_domains and gesture_distance', () => {
+  afterEach(cleanupOptionsPage);
+
+  it('should render, normalize, save, and reset disabled_domains', async () => {
+    const env = await setupOptionsPage({disabled_domains: ['example.com', '*.foo.org']});
+    const textarea = document.getElementById('disabled_domains') as HTMLTextAreaElement;
+    expect(textarea.value).toBe('example.com\n*.foo.org');
+
+    textarea.value = 'Example.com\n\nhttps://Sub.Bar.com/page\ninvalid domain\nexample.com';
+    textarea.dispatchEvent(new Event('change', {bubbles: true}));
+    expect(env.mockLocalSet).not.toHaveBeenCalled();
+
+    textarea.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+    await flushPromises();
+    expect(textarea.value).toBe('example.com\nsub.bar.com');
+    expect(env.getSavedOptions().disabled_domains).toEqual(['example.com', 'sub.bar.com']);
+
+    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    document.getElementById('reset_all')?.dispatchEvent(createTrustedEvent('click'));
+    await flushPromises();
+    expect(textarea.value).toBe('');
+  });
+
+  it('should validate gesture_distance range and persist valid values', async () => {
+    const env = await setupOptionsPage();
+    const input = document.getElementById('gesture_distance') as HTMLInputElement;
+    const helpEl = document.getElementById('gesture_distance_help') as HTMLElement;
+    expect(input.value).toBe('10');
+
+    input.value = '4';
+    input.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+    await flushPromises();
+    expect(input.classList.contains('is-danger')).toBe(true);
+    expect(helpEl.classList.contains('is-danger')).toBe(true);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.value).toBe('10');
+    expect(env.mockLocalSet).not.toHaveBeenCalled();
+
+    input.value = '25';
+    input.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+    await flushPromises();
+    expect(input.classList.contains('is-danger')).toBe(false);
+    expect(helpEl.classList.contains('is-danger')).toBe(false);
+    expect(input.getAttribute('aria-invalid')).toBeNull();
+    expect(input.value).toBe('25');
+    expect(env.getSavedOptions().gesture_distance).toBe(25);
+  });
+});
+
 describe('options_page gesture canvas and reset', () => {
   let env: OptionsPageTestEnv;
 
