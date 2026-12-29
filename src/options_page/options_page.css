@@ -151,6 +151,16 @@ body {
   padding: 1.25rem;
 }
 
+.is-hidden {
+  display: none;
+}
+
+.io-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .reset-box {
   border: solid 1px red;
 }

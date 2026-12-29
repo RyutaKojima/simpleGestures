@@ -54,6 +54,7 @@ describe('LibOption - loading and options management', () => {
     expect(libOption.isCommandTextOn()).toBe(true);
     expect(libOption.isActionTextOn()).toBe(true);
     expect(libOption.isTrailOn()).toBe(true);
+    expect(libOption.serialize()).toMatchObject({enabled: true, gesture_distance: 10});
   });
 
   it('should handle empty string or invalid JSON without crashing', () => {

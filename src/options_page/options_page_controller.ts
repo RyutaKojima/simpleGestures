@@ -8,6 +8,7 @@ import {
   renderGestureTableRows,
   updateGestureTableLabels,
 } from './gesture_table';
+import {registerOptionsIoEvents} from './options_io';
 
 export interface OptionsPageController {
   dispose: () => void;
@@ -310,6 +311,14 @@ export const initOptionsPage = async (): Promise<OptionsPageController> => {
       signal,
     });
     registerEventForAllReset(state);
+    registerOptionsIoEvents({
+      onImported: () => {
+        reflectOptionSettingsOnScreen(state);
+        reflectSelectedLanguageToScreen(state);
+      },
+      option: state.option,
+      signal,
+    });
   }, signal);
 
   return {

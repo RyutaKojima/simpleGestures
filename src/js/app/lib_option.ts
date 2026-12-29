@@ -282,6 +282,14 @@ class LibOption {
   }
 
   /**
+   * 現在の設定をプレーンオブジェクトとして返す
+   * @return {Record<string, unknown>}
+   */
+  serialize(): Record<string, unknown> {
+    return this.optionsInstance ? this.optionsInstance.serialize() : new Option().serialize();
+  }
+
+  /**
    * 永続化する
    */
   async save(): Promise<void> {
