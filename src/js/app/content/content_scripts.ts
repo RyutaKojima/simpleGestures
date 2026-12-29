@@ -155,22 +155,28 @@ class ContentScripts {
     if (!this.infoDiv) {
       return;
     }
+    const textShadow =
+      '0 0 6px rgba(255, 255, 255, 0.9), 0 1px 3px rgba(0, 0, 0, 0.45)';
     Object.assign(this.infoDiv.style, {
+      alignItems: 'center',
       background: 'transparent',
-      bottom: '0px',
       color: this.option.getColorCode(),
+      display: 'flex',
+      flexDirection: 'column',
       fontFamily: 'Arial',
       fontSize: '30px',
       fontWeight: 'bold',
-      height: '80px',
-      left: '0px',
-      margin: 'auto',
+      justifyContent: 'center',
+      left: '50%',
+      maxWidth: '80vw',
+      padding: '8px 16px',
+      pointerEvents: 'none',
       position: 'fixed',
-      right: '0px',
       textAlign: 'center',
-      top: '0px',
-      width: '300px',
-      zIndex: '10001',
+      textShadow,
+      top: '50%',
+      transform: 'translate(-50%, -50%)',
+      zIndex: '1000001',
     });
   }
 

@@ -1,7 +1,6 @@
 import {BackgroundActionCode} from '../gestures';
 import {GestureOptions} from '../types/common';
 import {isSafeUrl} from '../url';
-import actionBrowserRestart from './Action/browser_restart';
 import actionCloseActiveTab from './Action/close_active_tab';
 import actionCloseActiveTabWithoutPinned from './Action/close_active_tab_without_pinned';
 import actionCloseAllBackgroundTab from './Action/close_all_background_tab';
@@ -54,7 +53,6 @@ const gestureFunction: Record<BackgroundActionCode, BackgroundActionHandler> = {
   reload: actionReload,
   reload_all: actionReloadAll,
   reload_without_cache: actionReloadWithoutCache,
-  restart: actionBrowserRestart,
   window_maximize: actionWindowMaximize,
   window_minimize: actionWindowMinimize,
   window_normalize: actionWindowNormalize,

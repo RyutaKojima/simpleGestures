@@ -8,13 +8,13 @@ import {
 } from './gestures';
 
 describe('GESTURE_DEFINITIONS', () => {
-  it('defines 28 unique gesture IDs and option keys', () => {
+  it('defines 29 unique gesture IDs and option keys', () => {
     const ids = GESTURE_DEFINITIONS.map((def) => def.id);
     const optionKeys = GESTURE_DEFINITIONS.map((def) => def.optionKey);
 
-    expect(GESTURE_DEFINITIONS).toHaveLength(28);
-    expect(new Set(ids).size).toBe(28);
-    expect(new Set(optionKeys).size).toBe(28);
+    expect(GESTURE_DEFINITIONS).toHaveLength(29);
+    expect(new Set(ids).size).toBe(29);
+    expect(new Set(optionKeys).size).toBe(29);
     expect(GESTURE_ID_LIST).toEqual(ids);
   });
 
@@ -41,6 +41,6 @@ describe('GESTURE_DEFINITIONS', () => {
     }
     expect(toGestureActionCode('gesture_close_tab_without_pinned'))
       .toBe('close_tab_without_pinned');
-    expect(toGestureId('restart')).toBe('gesture_restart');
+    expect(toGestureId('stop')).toBe('gesture_stop');
   });
 });

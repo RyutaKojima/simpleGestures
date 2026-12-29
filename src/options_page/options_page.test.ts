@@ -28,6 +28,9 @@ const createTrustedEvent = (type: string, options: EventInit = {}): Event =>
 const createTrustedMouseEvent = (type: string, init: MouseEventInit = {}): MouseEvent =>
   markTrusted(new MouseEvent(type, init));
 
+const createTrustedKeyboardEvent = (type: string, init: KeyboardEventInit = {}): KeyboardEvent =>
+  markTrusted(new KeyboardEvent(type, init));
+
 const flushPromises = async (): Promise<void> => {
   await Promise.resolve();
   await Promise.resolve();
@@ -45,6 +48,7 @@ const createMockCanvasContext = (): Partial<CanvasRenderingContext2D> => ({
   lineTo: jest.fn(),
   lineWidth: 0,
   moveTo: jest.fn(),
+  setTransform: jest.fn(),
   stroke: jest.fn(),
   strokeStyle: '',
   textBaseline: 'alphabetic',
@@ -204,7 +208,7 @@ describe('options_page entrypoint and readyState', () => {
   });
 });
 
-describe('options_page initialization and tabs', () => {
+describe('options_page initialization', () => {
   let env: OptionsPageTestEnv;
 
   beforeEach(async () => {
@@ -212,7 +216,7 @@ describe('options_page initialization and tabs', () => {
   });
   afterEach(cleanupOptionsPage);
 
-  it('should dynamically render all 27 gesture rows in definition order', () => {
+  it('should dynamically render all gesture rows in definition order', () => {
     const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('input.input_gesture'));
     expect(inputs.map((el) => el.id)).toEqual(GESTURE_DEFINITIONS.map((def) => def.id));
   });
@@ -220,6 +224,9 @@ describe('options_page initialization and tabs', () => {
   it('should initialize DOM with default option values and SVG arrow preview', () => {
     const gestureNewTab = document.getElementById('gesture_new_tab') as HTMLInputElement;
     const viewSpan = gestureNewTab.parentElement?.querySelector('.views-gesture');
+    const resetBtn = document.querySelector(
+      '.reset_gesture[data-target="gesture_new_tab"]',
+    ) as HTMLButtonElement;
     expect((document.getElementById('enabled') as HTMLInputElement).checked).toBe(true);
     expect((document.getElementById('color_code') as HTMLInputElement).value).toBe('#ff0000');
     expect((document.getElementById('line_width') as HTMLInputElement).value).toBe('3');
@@ -227,13 +234,29 @@ describe('options_page initialization and tabs', () => {
     expect(gestureNewTab.style.display).toBe('none');
     expect(viewSpan?.querySelectorAll('svg')).toHaveLength(1);
     expect(viewSpan?.getAttribute('aria-label')).toBe('↓');
+    expect(resetBtn.getAttribute('aria-label')).toBe(
+      lang.resetGestureButton.Japanese.replace(
+        '{action}',
+        lang.gesture.gesture_new_tab.Japanese,
+      ),
+    );
     expect(document.getElementById('tab_btn2')?.closest('li')?.classList.contains('is-active'))
       .toBe(true);
+    expect(document.getElementById('tab_btn2')?.getAttribute('aria-selected')).toBe('true');
+    expect(document.getElementById('tab_btn1')?.getAttribute('aria-selected')).toBe('false');
     expect(env.mockLocalSet).not.toHaveBeenCalled();
   });
+});
 
-  it('should switch tabs on trusted click and ignore untrusted click', () => {
+describe('options_page tab switching', () => {
+  beforeEach(async () => {
+    await setupOptionsPage();
+  });
+  afterEach(cleanupOptionsPage);
+
+  it('should switch tabs on trusted click/keyboard and ignore untrusted click', () => {
     const tab1 = document.getElementById('tab_btn1') as HTMLAnchorElement;
+    const tab2 = document.getElementById('tab_btn2') as HTMLAnchorElement;
     const contentGeneral = document.getElementById('content_general') as HTMLElement;
     const contentGesture = document.getElementById('content-gesture') as HTMLElement;
 
@@ -242,8 +265,29 @@ describe('options_page initialization and tabs', () => {
 
     tab1.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
     expect(tab1.closest('li')?.classList.contains('is-active')).toBe(true);
+    expect(tab1.getAttribute('aria-selected')).toBe('true');
+    expect(tab2.getAttribute('aria-selected')).toBe('false');
     expect(contentGeneral.style.display).toBe('');
     expect(contentGesture.style.display).toBe('none');
+
+    tab2.dispatchEvent(createTrustedKeyboardEvent('keydown', {bubbles: true, key: 'a'}));
+    expect(tab1.getAttribute('aria-selected')).toBe('true');
+
+    tab2.dispatchEvent(createTrustedKeyboardEvent('keydown', {
+      bubbles: true,
+      cancelable: true,
+      key: 'Enter',
+    }));
+    expect(tab2.getAttribute('aria-selected')).toBe('true');
+    expect(tab1.getAttribute('aria-selected')).toBe('false');
+
+    tab1.dispatchEvent(createTrustedKeyboardEvent('keydown', {
+      bubbles: true,
+      cancelable: true,
+      key: ' ',
+    }));
+    expect(tab1.getAttribute('aria-selected')).toBe('true');
+    expect(contentGeneral.style.display).toBe('');
   });
 });
 
@@ -287,6 +331,9 @@ describe('options_page general option events', () => {
     const langEnRadio = document.getElementById('languageEnglish') as HTMLInputElement;
     const langEnSpans = document.querySelectorAll<HTMLElement>('.class_English');
     const langJaSpans = document.querySelectorAll<HTMLElement>('.class_Japanese');
+    const resetBtn = document.querySelector(
+      '.reset_gesture[data-target="gesture_new_tab"]',
+    ) as HTMLButtonElement;
 
     langEnRadio.checked = true;
     langEnRadio.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
@@ -294,7 +341,55 @@ describe('options_page general option events', () => {
 
     expect(langEnSpans[0].style.display).toBe('');
     expect(langJaSpans[0].style.display).toBe('none');
+    expect(resetBtn.getAttribute('aria-label')).toBe(
+      lang.resetGestureButton.English.replace(
+        '{action}',
+        lang.gesture.gesture_new_tab.English,
+      ),
+    );
     expect(env.getSavedOptions().language).toBe('English');
+  });
+});
+
+describe('options_page line_width validation', () => {
+  let env: OptionsPageTestEnv;
+
+  beforeEach(async () => {
+    env = await setupOptionsPage();
+  });
+  afterEach(cleanupOptionsPage);
+
+  it('should validate line_width range and toggle error feedback', async () => {
+    const lineWidth = document.getElementById('line_width') as HTMLInputElement;
+    const helpEl = document.getElementById('line_width_help') as HTMLElement;
+
+    lineWidth.value = '0';
+    lineWidth.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+    await flushPromises();
+    expect(lineWidth.classList.contains('is-danger')).toBe(true);
+    expect(helpEl.classList.contains('is-danger')).toBe(true);
+    expect(lineWidth.getAttribute('aria-invalid')).toBe('true');
+    expect(lineWidth.value).toBe('3');
+    expect(env.mockLocalSet).not.toHaveBeenCalled();
+
+    lineWidth.value = '100';
+    lineWidth.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+    expect(lineWidth.classList.contains('is-danger')).toBe(true);
+    expect(lineWidth.value).toBe('3');
+
+    lineWidth.value = 'abc';
+    lineWidth.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+    expect(lineWidth.classList.contains('is-danger')).toBe(true);
+    expect(lineWidth.value).toBe('3');
+
+    lineWidth.value = '12';
+    lineWidth.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+    await flushPromises();
+    expect(lineWidth.classList.contains('is-danger')).toBe(false);
+    expect(helpEl.classList.contains('is-danger')).toBe(false);
+    expect(lineWidth.getAttribute('aria-invalid')).toBeNull();
+    expect(lineWidth.value).toBe('12');
+    expect(env.getSavedOptions().line_width).toBe(12);
   });
 });
 

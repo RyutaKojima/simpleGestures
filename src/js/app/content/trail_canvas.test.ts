@@ -8,6 +8,7 @@ const createMockContext = (): Partial<CanvasRenderingContext2D> => ({
   lineTo: jest.fn(),
   lineWidth: 0,
   moveTo: jest.fn(),
+  setTransform: jest.fn(),
   stroke: jest.fn(),
   strokeStyle: '',
 });
@@ -32,11 +33,15 @@ describe('TrailCanvas - drawing operations', () => {
     const canvas = trailCanvas.getCanvas();
     expect(canvas.id).toBe('testCanvas');
     expect(canvas.style.zIndex).toBe('9999');
+    expect(canvas.style.pointerEvents).toBe('none');
     expect(trailCanvas.getCanvasId()).toBe('testCanvas');
 
     trailCanvas.setCanvasSize(800, 600);
     expect(canvas.width).toBe(800);
     expect(canvas.height).toBe(600);
+    expect(canvas.style.width).toBe('800px');
+    expect(canvas.style.height).toBe('600px');
+    expect(mockContext.setTransform).toHaveBeenCalledWith(1, 0, 0, 1, 0, 0);
 
     trailCanvas.setLineStyle('#FF0000', 5);
     expect(mockContext.strokeStyle).toBe('#FF0000');
@@ -57,6 +62,51 @@ describe('TrailCanvas - drawing operations', () => {
     expect(mockContext.moveTo).toHaveBeenCalledWith(0, 0);
     expect(mockContext.lineTo).toHaveBeenCalledWith(100, 200);
     expect(mockContext.stroke).toHaveBeenCalled();
+  });
+});
+
+describe('TrailCanvas - pointerEvents and high DPI scaling', () => {
+  let trailCanvas: TrailCanvas;
+  let mockContext: Partial<CanvasRenderingContext2D>;
+
+  beforeEach(() => {
+    mockContext = createMockContext();
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      mockContext as CanvasRenderingContext2D,
+    );
+    trailCanvas = new TrailCanvas('testCanvas', '9999');
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('should support explicit pointerEvents auto mode', () => {
+    const interactiveCanvas = new TrailCanvas('inputCanvas', '10002', 'auto');
+    expect(interactiveCanvas.getCanvas().style.pointerEvents).toBe('auto');
+  });
+
+  it('should scale canvas backing store and clear using logical size on high DPI', () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+    Object.defineProperty(window, 'devicePixelRatio', {configurable: true, value: 2});
+    try {
+      const canvas = trailCanvas.getCanvas();
+      trailCanvas.setCanvasSize(800, 600);
+      expect(canvas.width).toBe(1600);
+      expect(canvas.height).toBe(1200);
+      expect(canvas.style.width).toBe('800px');
+      expect(canvas.style.height).toBe('600px');
+      expect(mockContext.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
+
+      trailCanvas.clearCanvas();
+      expect(mockContext.clearRect).toHaveBeenCalledWith(0, 0, 800, 600);
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(window, 'devicePixelRatio', originalDescriptor);
+      } else {
+        delete (window as unknown as Record<string, unknown>).devicePixelRatio;
+      }
+    }
   });
 });
 
@@ -92,6 +142,7 @@ describe('TrailCanvas - empty textColor and null 2D context guards', () => {
     const trailCanvas = new TrailCanvas('nullCanvas', '1');
 
     expect(trailCanvas.getContext2d()).toBeNull();
+    expect(() => trailCanvas.setCanvasSize(100, 50)).not.toThrow();
     expect(() => trailCanvas.setLineStyle('#000000', 2)).not.toThrow();
     expect(() => trailCanvas.clearCanvas()).not.toThrow();
     expect(() => trailCanvas.drawText('Text', 1, 2, '#FFFFFF')).not.toThrow();

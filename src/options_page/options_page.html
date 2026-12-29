@@ -22,15 +22,15 @@
 			</div>
 
 			<div class="tabs is-small is-boxed options-tabs">
-				<ul>
-					<li class="is-active">
-						<a id="tab_btn1" class="changeTab" data-show-body="content_general" data-set-color="color-lightblue">
+				<ul role="tablist">
+					<li class="is-active" role="presentation">
+						<a id="tab_btn1" class="changeTab" role="tab" aria-controls="content_general" aria-selected="false" tabindex="0" data-show-body="content_general" data-set-color="color-lightblue">
 							<span class="class_English">General Settings</span>
 							<span class="class_Japanese">基本設定</span>
 						</a>
 					</li>
-					<li>
-						<a id="tab_btn2" class="changeTab" data-show-body="content-gesture" data-set-color="color-yellow">
+					<li role="presentation">
+						<a id="tab_btn2" class="changeTab" role="tab" aria-controls="content-gesture" aria-selected="true" tabindex="0" data-show-body="content-gesture" data-set-color="color-yellow">
 							<span class="class_English">Gesture Settings</span>
 							<span class="class_Japanese">ジェスチャの設定</span>
 						</a>
@@ -39,7 +39,7 @@
 			</div>
 			<div class="box js-switch-color">
 				<!-- =========================================================================================== -->
-				<div id="content_general" class="tabBody content_general">
+				<div id="content_general" class="tabBody content_general" role="tabpanel" aria-labelledby="tab_btn1">
 					<table class="table">
 						<tbody>
 						<tr>
@@ -76,13 +76,12 @@
 							</td>
 						</tr>
 						<tr>
-							<th>
+							<th id="label_color_code">
 								<span class="class_English">Trail line color.</span>
 								<span class="class_Japanese">ラインの色</span>
 							</th>
 							<td>
-								<label for="color_code"></label>
-								<input type="color" id="color_code" class="color-picker" />
+								<input type="color" id="color_code" class="color-picker" aria-labelledby="label_color_code" />
 							</td>
 						</tr>
 						<tr>
@@ -93,7 +92,7 @@
 							<td>
 								<div class="field has-addons">
 									<div class="control">
-										<input class="input" type="text" id="line_width" />
+										<input class="input" type="number" id="line_width" min="1" max="50" step="1" aria-describedby="line_width_help" />
 									</div>
 									<div class="control">
 										<a class="button is-static">
@@ -101,6 +100,10 @@
 										</a>
 									</div>
 								</div>
+								<p id="line_width_help" class="help">
+									<span class="class_English">Enter an integer between 1 and 50.</span>
+									<span class="class_Japanese">1〜50 の整数を入力してください。</span>
+								</p>
 							</td>
 						</tr>
 						<tr>
@@ -146,7 +149,7 @@
 					</table>
 				</div>
 				<!-- =========================================================================================== -->
-				<div id="content-gesture" class="tabBody content-gesture">
+				<div id="content-gesture" class="tabBody content-gesture" role="tabpanel" aria-labelledby="tab_btn2">
 					<table class="table is-narrow is-hoverable">
 						<thead>
 						<tr>

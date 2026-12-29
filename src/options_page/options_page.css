@@ -255,6 +255,26 @@ body {
   font-size: 0.75rem;
 }
 
+.input.is-danger {
+  border-color: #ff6685;
+}
+
+.input.is-danger:focus {
+  border-color: #ff6685;
+  box-shadow: 0 0 0 0.1875em rgb(255 102 133 / 25%);
+}
+
+.help {
+  color: #7a818f;
+  display: block;
+  font-size: 0.75rem;
+  margin: 0.25rem 0 0;
+}
+
+.help.is-danger {
+  color: #cc0f35;
+}
+
 .content-gesture .input {
   width: 200px;
 }

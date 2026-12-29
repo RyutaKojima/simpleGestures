@@ -1,4 +1,3 @@
-import actionBrowserRestart from './browser_restart';
 import actionCloseActiveTab from './close_active_tab';
 import actionCloseActiveTabWithoutPinned from './close_active_tab_without_pinned';
 import actionCloseAllBackgroundTab from './close_all_background_tab';
@@ -203,7 +202,7 @@ describe('Reload, Session, and Window Actions', () => {
     expect(chrome.tabs.reload).toHaveBeenCalledWith(1, { bypassCache: true });
   });
 
-  it('session, pin, and restart actions', async () => {
+  it('session and pin actions', async () => {
     (chrome.tabs.query as jest.Mock).mockImplementation(
       (q, cb) => cb([{ active: true, id: 1, pinned: false }]),
     );
@@ -213,11 +212,6 @@ describe('Reload, Session, and Window Actions', () => {
 
     await actionTogglePinTab();
     expect(chrome.tabs.update).toHaveBeenCalledWith(1, { pinned: true });
-
-    await actionBrowserRestart();
-    expect(chrome.tabs.create).toHaveBeenCalledWith(
-      expect.objectContaining({ url: 'chrome://restart' }),
-    );
   });
 
   it('window resize actions and missing window id guard', async () => {

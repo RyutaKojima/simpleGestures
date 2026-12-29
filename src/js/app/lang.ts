@@ -14,6 +14,7 @@ interface LanguageConfig {
   confirmOptionReset: GestureLabel;
   drawGesturePrompt: LanguageLines;
   gesture: Languages;
+  resetGestureButton: GestureLabel;
 }
 
 const lang: LanguageConfig = {
@@ -31,11 +32,10 @@ const lang: LanguageConfig = {
   },
   gesture: {
     ...GESTURE_LABEL_MAP,
-    // 後方互換維持のため残置
-    gesture_restart: {
-      English: 'Restart google chrome',
-      Japanese: 'Google Chromeを再起動する',
-    },
+  },
+  resetGestureButton: {
+    English: 'Clear gesture for {action}',
+    Japanese: '{action}のジェスチャをクリア',
   },
 };
 
