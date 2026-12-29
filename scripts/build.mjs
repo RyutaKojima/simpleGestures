@@ -20,6 +20,7 @@ const distDir = path.join(rootDir, 'dist');
 const copyStaticAssets = () => {
   fs.mkdirSync(path.join(distDir, 'img'), { recursive: true });
   fs.mkdirSync(path.join(distDir, 'options_page'), { recursive: true });
+  fs.mkdirSync(path.join(distDir, 'popup'), { recursive: true });
 
   fs.copyFileSync(
     path.join(srcDir, 'manifest.json'),
@@ -31,20 +32,24 @@ const copyStaticAssets = () => {
     recursive: true,
   });
 
-  fs.cpSync(
-    path.join(srcDir, 'options_page'),
-    path.join(distDir, 'options_page'),
-    {
-      filter: (src) => {
-        if (fs.statSync(src).isDirectory()) {
-          return true;
-        }
-        const base = path.basename(src);
-        return !base.endsWith('.ts');
+  const copyNonTsFiles = (dirName) => {
+    fs.cpSync(
+      path.join(srcDir, dirName),
+      path.join(distDir, dirName),
+      {
+        filter: (src) => {
+          if (fs.statSync(src).isDirectory()) {
+            return true;
+          }
+          return !path.basename(src).endsWith('.ts');
+        },
+        recursive: true,
       },
-      recursive: true,
-    },
-  );
+    );
+  };
+
+  copyNonTsFiles('options_page');
+  copyNonTsFiles('popup');
 };
 
 const copyAssetsPlugin = {
@@ -65,6 +70,7 @@ const buildOptions = {
     background: path.join(srcDir, 'js/app/background/background.ts'),
     handler: path.join(srcDir, 'js/app/content/handler.ts'),
     'options_page/index': path.join(srcDir, 'options_page/options_page.ts'),
+    'popup/index': path.join(srcDir, 'popup/popup.ts'),
   },
   format: 'iife',
   legalComments: 'none',
