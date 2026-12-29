@@ -71,6 +71,11 @@ PR本文は以下の構造を必ず維持してください。
 4. **テスト駆動・検証**:
    - 変更に関連するテストが存在する場合は必ず実行し、全件パスすることを確認する。
    - 新規機能やバグ修正を行う場合は、可能な限り再現テスト・ユニットテストを追加する。
+5. **右クリック（`contextmenu`）の OS 差への考慮**:
+   - Windows では右クリック解放時（`mouseup` 後）に `contextmenu` が発火するのに対し、Windows 以外の OS（macOS / Linux）では右クリック押下時（`mousedown` 側）に `contextmenu` が発火する。そのままでは右ドラッグによるマウスジェスチャ開始とコンテキストメニュー表示が衝突する。
+   - 本拡張機能ではこの OS 差を回避するため、macOS / Linux 環境では初回 `contextmenu` を `event.preventDefault()` で抑止し、500ms 以内の右ダブルクリックでコンテキストメニューを開く仕様としている（Windows 環境ではジェスチャ成立時のみ `nextMenuSkip` により抑止）。
+   - 関連実装: `src/js/app/content/content_handler.ts`（`createContextMenuHandler`、`shouldSuppressEarlyContextMenu`）、`src/js/app/platform.ts`（`isMacOrLinuxPlatform`）。
+   - マウスイベント（`mousedown` / `mousemove` / `mouseup` / `contextmenu`）やジェスチャの開始・終了制御を改修する際は、Windows と Windows 以外の OS（macOS / Linux）双方のイベント発火順序を必ず考慮し、`src/js/app/content/handler.test.ts` および `src/js/app/platform.test.ts` で両 OS の挙動を検証すること。
 
 ---
 

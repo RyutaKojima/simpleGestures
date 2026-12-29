@@ -64,6 +64,15 @@ pnpm test:e2e
 pnpm build:clean
 ```
 
+## Implementation Notes (実装上の注意点)
+
+### 右クリック（`contextmenu`）の OS 差とダブルクリック仕様
+
+- Windows 環境では右クリック解放時（`mouseup` 後）に `contextmenu` イベントが発火しますが、Windows 以外の OS（macOS / Linux）では右クリック押下時（`mousedown` 側）に発火するため、マウスジェスチャの開始操作と衝突します。
+- この OS 差を回避するため、macOS / Linux 環境では初回の `contextmenu` を抑止し、500ms 以内の右ダブルクリックでコンテキストメニューを開く仕様としています（Windows 環境ではジェスチャ成立時のみ抑止）。
+- 関連ファイル: `src/js/app/content/content_handler.ts`、`src/js/app/platform.ts`、`src/js/app/content/handler.test.ts`
+- マウスイベントやジェスチャ制御を改修する際は、両 OS でのイベント発火順序の違いを考慮してください。
+
 ## License (ライセンス)
 
 The MIT License
