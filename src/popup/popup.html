@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>simpleGestures</title>
+  <link rel="stylesheet" type="text/css" href="./popup.css">
+  <script src="./index.js"></script>
+</head>
+<body>
+  <main class="popup-container">
+    <h1 class="popup-title">simpleGestures</h1>
+
+    <section class="popup-section">
+      <label class="popup-checkbox" for="popup_enabled">
+        <input type="checkbox" id="popup_enabled">
+        <span class="class_English">Enable simpleGestures</span>
+        <span class="class_Japanese">simpleGestures を有効にする</span>
+      </label>
+    </section>
+
+    <section id="popup_site_section" class="popup-section popup-site is-hidden">
+      <div id="popup_current_host" class="popup-host"></div>
+      <label class="popup-checkbox" for="popup_disable_site">
+        <input type="checkbox" id="popup_disable_site">
+        <span class="class_English">Disable on this site</span>
+        <span class="class_Japanese">このサイトで無効にする</span>
+      </label>
+    </section>
+
+    <footer class="popup-footer">
+      <button id="popup_open_options" type="button" class="popup-button">
+        <span class="class_English">Open settings</span>
+        <span class="class_Japanese">設定を開く</span>
+      </button>
+    </footer>
+  </main>
+</body>
+</html>

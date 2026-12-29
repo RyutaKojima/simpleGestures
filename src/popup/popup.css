@@ -1,0 +1,82 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: #fff;
+  color: #2e333d;
+  font-family:
+    Inter,
+    "SF Pro",
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+  width: 260px;
+}
+
+.popup-container {
+  padding: 12px 14px;
+}
+
+.popup-title {
+  color: #2e333d;
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+
+.popup-section {
+  border-top: 1px solid #e5e7eb;
+  padding: 10px 0;
+}
+
+.popup-host {
+  color: #5b6270;
+  font-size: 12px;
+  margin-bottom: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.popup-checkbox {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  user-select: none;
+}
+
+.popup-footer {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 10px;
+}
+
+.popup-button {
+  background-color: #fff;
+  border: 1px solid #d6d9e0;
+  border-radius: 6px;
+  color: #2e333d;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 12px;
+  width: 100%;
+}
+
+.popup-button:hover {
+  background-color: #f3f4f6;
+  border-color: #b5bcc9;
+}
+
+.is-hidden {
+  display: none;
+}

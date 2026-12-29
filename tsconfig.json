@@ -20,6 +20,7 @@
   "include": [
     "src/js/app/**/*.ts",
     "src/options_page/**/*.ts",
+    "src/popup/**/*.ts",
     "e2e/**/*.ts",
     "playwright.config.ts"
   ],

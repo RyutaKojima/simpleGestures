@@ -9,6 +9,7 @@ module.exports = {
   collectCoverageFrom: [
     'src/js/app/**/*.ts',
     'src/options_page/**/*.ts',
+    'src/popup/**/*.ts',
     '!src/**/*.d.ts',
     '!src/**/*.test.ts',
   ],
