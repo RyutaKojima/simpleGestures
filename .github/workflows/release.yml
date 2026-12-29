@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Use Node.js 26.x
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.x
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - name: Verify version matches release tag
+        run: node scripts/check-version-sync.mjs --tag "${GITHUB_REF_NAME}"
+      - name: Run lint, spell-check, and unit tests
+        run: pnpm lint:all && pnpm spell-check && pnpm test
+      - name: Check production bundle sizes
+        run: pnpm check:bundle-size
+      - name: Build publish archive
+        run: pnpm build:publish
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          gh release create "${GITHUB_REF_NAME}" ./publish/simpleGesture-*.zip
+          --title "${GITHUB_REF_NAME}"
+          --generate-notes
