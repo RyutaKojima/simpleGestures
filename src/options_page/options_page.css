@@ -275,6 +275,33 @@ body {
   color: #cc0f35;
 }
 
+.textarea {
+  appearance: none;
+  background-color: #fff;
+  border: 1px solid #d6d9e0;
+  border-radius: 0.375rem;
+  box-shadow: inset 0 0.0625em 0.125em rgb(10 10 10 / 5%);
+  color: #2e333d;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  max-width: 100%;
+  min-height: 5.5rem;
+  padding: calc(0.5em - 1px) calc(0.75em - 1px);
+  resize: vertical;
+  width: 100%;
+}
+
+.textarea:hover {
+  border-color: #b5bcc9;
+}
+
+.textarea:focus {
+  border-color: #4258ff;
+  box-shadow: 0 0 0 0.1875em rgb(66 88 255 / 25%);
+  outline: none;
+}
+
 .content-gesture .input {
   width: 200px;
 }

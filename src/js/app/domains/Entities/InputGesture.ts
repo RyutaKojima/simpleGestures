@@ -59,9 +59,13 @@ export default class InputGesture {
   /**
      *
      * @param {MousePoint} point
+     * @param {number} minDistance
      * @return {this}
      */
-  public addPoint(point: MousePoint): this {
+  public addPoint(
+    point: MousePoint,
+    minDistance: number = InputGesture.GESTURE_START_DISTANCE,
+  ): this {
     this.isUpdateLine = false;
 
     if (this.latestConfirmedPoint === null) {
@@ -71,7 +75,7 @@ export default class InputGesture {
     }
 
     const distance = this.latestConfirmedPoint.euclideanDistance(point);
-    if (distance > InputGesture.GESTURE_START_DISTANCE) {
+    if (distance > minDistance) {
       const newCommand = this.latestConfirmedPoint.direction(point);
 
       this.isUpdateLine = true;

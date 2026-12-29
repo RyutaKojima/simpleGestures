@@ -610,3 +610,42 @@ describe('content_handler - OS-specific event sequences', () => {
     dispatchMouse('mouseup', 100, 100);
   });
 });
+
+describe('content_handler - disabled domains and gesture distance', () => {
+  afterEach(cleanupHandler);
+
+  it('should skip gesture handling and contextmenu suppression on disabled domains', async () => {
+    const forwardSpy = jest.spyOn(window.history, 'forward').mockImplementation();
+    const {sendMessage} = await setupHandler({
+      options: {disabled_domains: ['localhost'], enabled: true},
+    });
+    sendMessage.mockClear();
+    const link = document.getElementById('testLink')!;
+
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    dispatchMouse('mouseup', 200, 100);
+    const ctx = dispatchContextmenu();
+
+    expect(document.getElementById('gestureTrailCanvas')).toBeNull();
+    expect(forwardSpy).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(ctx.defaultPrevented).toBe(false);
+  });
+
+  it('should apply configured gesture_distance threshold during mousemove', async () => {
+    const forwardSpy = jest.spyOn(window.history, 'forward').mockImplementation();
+    await setupHandler({options: {gesture_distance: 50}});
+    const link = document.getElementById('testLink')!;
+
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 120, 100);
+    dispatchMouse('mouseup', 120, 100);
+    expect(forwardSpy).not.toHaveBeenCalled();
+
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 160, 100);
+    dispatchMouse('mouseup', 160, 100);
+    expect(forwardSpy).toHaveBeenCalledTimes(1);
+  });
+});

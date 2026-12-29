@@ -83,4 +83,17 @@ describe('InputGesture - boundary cases', () => {
     inputGesture.gestureActionCode = 'non_existent_action';
     expect(inputGesture.gestureActionName(option)).toBe('');
   });
+
+  it('should honor custom minDistance threshold in addPoint', () => {
+    const inputGesture = new InputGesture();
+    inputGesture.addPoint(new MousePoint(0, 0), 30);
+
+    inputGesture.addPoint(new MousePoint(30, 0), 30);
+    expect(inputGesture.isUpdateLine).toBe(false);
+    expect(inputGesture.gestureCommands.rawString).toBe('');
+
+    inputGesture.addPoint(new MousePoint(31, 0), 30);
+    expect(inputGesture.isUpdateLine).toBe(true);
+    expect(inputGesture.gestureCommands.rawString).toBe('R');
+  });
 });

@@ -52,6 +52,7 @@ const reflectOptionSettingsOnScreen = (state: OptionsPageState): void => {
   };
   const textValues: Record<string, string> = {
     color_code: option.getColorCode(),
+    gesture_distance: String(option.getGestureDistance()),
     line_width: String(option.getLineWidth()),
   };
 
@@ -61,6 +62,12 @@ const reflectOptionSettingsOnScreen = (state: OptionsPageState): void => {
       inputEl.value = value;
     }
   });
+  const disabledDomainsEl = document.getElementById(
+    'disabled_domains',
+  ) as HTMLTextAreaElement | null;
+  if (disabledDomainsEl) {
+    disabledDomainsEl.value = option.getDisabledDomains().join('\n');
+  }
   Object.entries(checkValues).forEach(([key, checked]) => {
     const checkboxEl = document.getElementById(key) as HTMLInputElement | null;
     if (checkboxEl) {
@@ -144,21 +151,44 @@ const reflectSelectedLanguageToScreen = (state: OptionsPageState): void => {
   updateGestureTableLabels(currentLanguage);
 };
 
-const isValidLineWidthValue = (rawValue: string): boolean => {
+interface NumberOptionRule {
+  getValue: (option: LibOption) => number;
+  helpId: string;
+  max: number;
+  min: number;
+}
+
+const NUMBER_OPTION_RULES: Readonly<Record<string, NumberOptionRule>> = {
+  gesture_distance: {
+    getValue: (option) => option.getGestureDistance(),
+    helpId: 'gesture_distance_help',
+    max: 100,
+    min: 5,
+  },
+  line_width: {
+    getValue: (option) => option.getLineWidth(),
+    helpId: 'line_width_help',
+    max: 50,
+    min: 1,
+  },
+};
+
+const isValidIntegerInRange = (rawValue: string, min: number, max: number): boolean => {
   const trimmed = rawValue.trim();
   if (!/^\d+$/.test(trimmed)) {
     return false;
   }
   const parsed = Number(trimmed);
-  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 50;
+  return Number.isInteger(parsed) && parsed >= min && parsed <= max;
 };
 
-const syncLineWidthValidation = (
+const syncNumberOptionValidation = (
   input: HTMLInputElement,
+  helpId: string,
   isValid: boolean,
   value: number,
 ): void => {
-  const helpElement = document.getElementById('line_width_help');
+  const helpElement = document.getElementById(helpId);
   input.classList.toggle('is-danger', !isValid);
   helpElement?.classList.toggle('is-danger', !isValid);
   if (isValid) {
@@ -181,16 +211,30 @@ const bindInputChangeEvent = (
   addTrustedEventListener(element, 'change', (event) => {
     const input = event.currentTarget as HTMLInputElement;
     const rawValue = readValue(input);
-    const isLineWidthValid =
-      idName !== 'line_width' || isValidLineWidthValue(String(rawValue));
-    if (idName === 'line_width' && !isLineWidthValid) {
-      syncLineWidthValidation(input, false, state.option.getLineWidth());
+    const rule = Object.prototype.hasOwnProperty.call(NUMBER_OPTION_RULES, idName)
+      ? NUMBER_OPTION_RULES[idName]
+      : undefined;
+    if (rule && !isValidIntegerInRange(String(rawValue), rule.min, rule.max)) {
+      syncNumberOptionValidation(input, rule.helpId, false, rule.getValue(state.option));
       return;
     }
     state.option.setParam(idName, rawValue);
-    if (idName === 'line_width') {
-      syncLineWidthValidation(input, true, state.option.getLineWidth());
+    if (rule) {
+      syncNumberOptionValidation(input, rule.helpId, true, rule.getValue(state.option));
     }
+    saveOptions(state);
+  }, state.abortController.signal);
+};
+
+const registerDisabledDomainsEvent = (state: OptionsPageState): void => {
+  const textarea = document.getElementById('disabled_domains') as HTMLTextAreaElement | null;
+  if (!textarea) {
+    return;
+  }
+  addTrustedEventListener(textarea, 'change', (event) => {
+    const target = event.currentTarget as HTMLTextAreaElement;
+    state.option.setParam('disabled_domains', target.value);
+    target.value = state.option.getDisabledDomains().join('\n');
     saveOptions(state);
   }, state.abortController.signal);
 };
@@ -204,6 +248,8 @@ const registerGeneralOptionEvents = (state: OptionsPageState): void => {
   CHECKBOX_OPTION_IDS.forEach((idName) => {
     bindInputChangeEvent(state, idName, (input) => input.checked);
   });
+
+  registerDisabledDomainsEvent(state);
 
   document.querySelectorAll<HTMLInputElement>('input[name="language"]').forEach((element) => {
     addTrustedEventListener(element, 'change', (event) => {

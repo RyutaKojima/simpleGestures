@@ -46,7 +46,9 @@ describe('LibOption - loading and options management', () => {
   });
 
   it('should return consistent defaults before storage is loaded', () => {
+    expect(libOption.getDisabledDomains()).toEqual([]);
     expect(libOption.getLanguage()).toBe('Japanese');
+    expect(libOption.getGestureDistance()).toBe(10);
     expect(libOption.getLineWidth()).toBe(3);
     expect(libOption.getColorCode()).toBe('#FF0000');
     expect(libOption.isCommandTextOn()).toBe(true);
