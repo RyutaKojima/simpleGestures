@@ -187,6 +187,7 @@ const handleMouseUp = (state: ContentHandlerState, event: MouseEvent): void => {
       const executed = state.contentScripts.exeAction(
         state.inputGesture.gestureActionCode,
         state.startTarget,
+        state.inputGesture.linkUrl,
       );
       if (!executed) {
         void state.sendMessageToBackground({

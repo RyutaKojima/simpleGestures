@@ -442,3 +442,45 @@ test('直前に開いていたタブへ切り替えるアクションが複数�
   await drawRightGesture(tab3, upGesture);
   await expect.poll(getActiveTabId).toBe(tab1Id);
 });
+
+test('クロスオリジンリンクを別タブで開くと元リンクが既読状態(:visited)になる', async ({
+  baseUrl,
+  context,
+  extensionId,
+}) => {
+  await findOrWaitForOptionsPage(context, extensionId);
+  const page = await context.newPage();
+  await page.goto(`${baseUrl}/page-a`);
+  await waitForContentScriptReady(page);
+
+  const externalLink = page.locator('#external-link');
+  const expectedUrl = await externalLink.getAttribute('href');
+  expect(expectedUrl).toBeTruthy();
+
+  const beforeScreenshot = await externalLink.screenshot({ type: 'png' });
+  const linkBox = await externalLink.boundingBox();
+  if (!linkBox) {
+    throw new Error('external-link の boundingBox が取得できませんでした。');
+  }
+  const startX = linkBox.x + linkBox.width / 2;
+  const startY = linkBox.y + linkBox.height / 2;
+
+  const [newPage] = await Promise.all([
+    context.waitForEvent('page'),
+    drawRightGesture(page, [
+      { x: startX, y: startY },
+      { x: startX, y: startY + 120 },
+    ]),
+  ]);
+  await newPage.waitForLoadState('load');
+  await expect(newPage).toHaveURL(expectedUrl!);
+  await newPage.close();
+
+  await page.bringToFront();
+  await expect
+    .poll(async () => {
+      const afterScreenshot = await externalLink.screenshot({ type: 'png' });
+      return afterScreenshot.equals(beforeScreenshot);
+    })
+    .toBe(false);
+});

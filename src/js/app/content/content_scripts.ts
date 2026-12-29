@@ -1,8 +1,37 @@
 import {renderCommandArrows} from '../command_arrow';
 import {ContentActionCode} from '../gestures';
 import LibOption from '../lib_option';
+import {isMacPlatform} from '../platform';
 import {LineParameter} from '../types/common';
+import {isSafeUrl} from '../url';
 import TrailCanvas from './trail_canvas';
+
+/**
+ * 元のページ・フレームのコンテキストを保ったまま新規タブでリンクを開く。
+ * Chrome の :visited トリプルキー・パーティショニングで既読状態を反映させるため、
+ * Background の chrome.tabs.create() ではなく Content Script 側で detached <a> を操作する。
+ */
+const openLinkInNewTab = (url: string, active: boolean): void => {
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.rel = 'noopener';
+  anchor.target = '_blank';
+
+  const eventInit: MouseEventInit = active
+    ? {bubbles: false, cancelable: true}
+    : (() => {
+        const isMac = isMacPlatform();
+        return {
+          bubbles: false,
+          cancelable: true,
+          ctrlKey: !isMac,
+          metaKey: isMac,
+          shiftKey: false,
+        };
+      })();
+
+  anchor.dispatchEvent(new MouseEvent('click', eventInit));
+};
 
 const scrollAncestors = (
   startTarget: Element | null,
@@ -266,10 +295,23 @@ class ContentScripts {
    * Run the selected action.
    *
    * @param {string} actionName
-   * @param {Element} startTarget
-   * @return {undefined}
+   * @param {Element|null} startTarget
+   * @param {string|null} linkUrl
+   * @return {boolean}
    */
-  exeAction(actionName: string, startTarget: Element | null): boolean {
+  exeAction(
+    actionName: string,
+    startTarget: Element | null,
+    linkUrl: null | string = null,
+  ): boolean {
+    if (actionName === 'new_tab' || actionName === 'new_tab_background') {
+      if (linkUrl && isSafeUrl(linkUrl)) {
+        openLinkInNewTab(linkUrl, actionName === 'new_tab');
+        return true;
+      }
+      return false;
+    }
+
     if (!Object.prototype.hasOwnProperty.call(CONTENT_ACTION_HANDLERS, actionName)) {
       return false;
     }

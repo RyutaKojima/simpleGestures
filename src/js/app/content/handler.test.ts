@@ -438,36 +438,72 @@ describe('content_handler - action dispatch', () => {
     );
   });
 
-  it(
-    'should send executeAction for background actions and skip unregistered commands',
-    async () => {
-      const {sendMessage} = await setupHandler({options: {gesture_new_tab: 'D', trail_on: true}});
-      sendMessage.mockClear();
-      const link = document.getElementById('testLink')!;
+  it('should send executeAction on non-link and skip unregistered commands', async () => {
+    const dispatchSpy = jest
+      .spyOn(HTMLAnchorElement.prototype, 'dispatchEvent')
+      .mockReturnValue(true);
+    const {sendMessage} = await setupHandler({options: {gesture_new_tab: 'D', trail_on: true}});
+    sendMessage.mockClear();
+    const link = document.getElementById('testLink')!;
 
-      dispatchMouse('mousedown', 100, 100, {}, link);
-      dispatchMouse('mousemove', 100, 200);
-      dispatchMouse('mouseup', 100, 200);
-      expect(sendMessage).toHaveBeenCalledWith(
-        {event: 'new_tab', href: 'https://example.com/test', msg: 'executeAction'},
-        expect.any(Function),
-      );
+    dispatchMouse('mousedown', 100, 100, {}, document.body);
+    dispatchMouse('mousemove', 100, 200);
+    dispatchMouse('mouseup', 100, 200);
+    expect(dispatchSpy).not.toHaveBeenCalled();
+    expect(sendMessage).toHaveBeenCalledWith(
+      {event: 'new_tab', href: null, msg: 'executeAction'},
+      expect.any(Function),
+    );
 
-      sendMessage.mockClear();
-      dispatchMouse('mousedown', 100, 100, {}, link);
-      dispatchMouse('mousemove', 200, 100);
-      dispatchMouse('mousemove', 200, 200);
-      dispatchMouse('mousemove', 100, 200);
-      dispatchMouse('mousemove', 100, 100);
-      dispatchMouse('mousemove', 200, 100);
-      dispatchMouse('mouseup', 200, 100);
-      expect(sendMessage).toHaveBeenCalledWith({msg: 'nextMenuSkipOn'}, expect.any(Function));
-      expect(sendMessage).not.toHaveBeenCalledWith(
-        expect.objectContaining({msg: 'executeAction'}),
-        expect.any(Function),
-      );
-    },
-  );
+    sendMessage.mockClear();
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    dispatchMouse('mousemove', 200, 200);
+    dispatchMouse('mousemove', 100, 200);
+    dispatchMouse('mousemove', 100, 100);
+    dispatchMouse('mousemove', 200, 100);
+    dispatchMouse('mouseup', 200, 100);
+    expect(sendMessage).toHaveBeenCalledWith({msg: 'nextMenuSkipOn'}, expect.any(Function));
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({msg: 'executeAction'}),
+      expect.any(Function),
+    );
+  });
+});
+
+describe('content_handler - local new_tab dispatch on links', () => {
+  afterEach(cleanupHandler);
+
+  it('should handle new_tab and new_tab_background on links without executeAction', async () => {
+    const dispatchSpy = jest
+      .spyOn(HTMLAnchorElement.prototype, 'dispatchEvent')
+      .mockReturnValue(true);
+    const {sendMessage} = await setupHandler({
+      options: {gesture_new_tab: 'D', gesture_new_tab_background: 'U', trail_on: true},
+    });
+    sendMessage.mockClear();
+    const link = document.getElementById('testLink')!;
+
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 100, 200);
+    dispatchMouse('mouseup', 100, 200);
+    expect(dispatchSpy).toHaveBeenCalledTimes(1);
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({msg: 'executeAction'}),
+      expect.any(Function),
+    );
+
+    dispatchSpy.mockClear();
+    sendMessage.mockClear();
+    dispatchMouse('mousedown', 100, 200, {}, link);
+    dispatchMouse('mousemove', 100, 100);
+    dispatchMouse('mouseup', 100, 100);
+    expect(dispatchSpy).toHaveBeenCalledTimes(1);
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({msg: 'executeAction'}),
+      expect.any(Function),
+    );
+  });
 });
 
 describe('content_handler - OS contextmenu and initial nextMenuSkip', () => {
