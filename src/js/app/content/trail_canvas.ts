@@ -3,13 +3,16 @@
  */
 class TrailCanvas {
   myCanvas: HTMLCanvasElement;
+  private logicalHeight = 0;
+  private logicalWidth = 0;
 
   /**
    *
    * @param {string} id
    * @param {string} zIndex
+   * @param {'auto' | 'none'} pointerEvents
    */
-  constructor(id: string, zIndex: string) {
+  constructor(id: string, zIndex: string, pointerEvents: 'auto' | 'none' = 'none') {
     this.myCanvas = document.createElement('canvas');
     this.myCanvas.id = id;
 
@@ -19,6 +22,7 @@ class TrailCanvas {
       left: '0px',
       margin: 'auto',
       overflow: 'visible',
+      pointerEvents,
       position: 'fixed',
       right: '0px',
       top: '0px',
@@ -48,14 +52,24 @@ class TrailCanvas {
   }
 
   /**
-   * キャンバスのサイズを変更
+   * キャンバスのサイズを変更（devicePixelRatio を考慮して高 DPI 描画に対応）
    *
    * @param {number} width
    * @param {number} height
    */
   setCanvasSize(width: number, height: number): void {
-    this.myCanvas.width = width;
-    this.myCanvas.height = height;
+    const dpr = Math.max(window.devicePixelRatio || 1, 1);
+    this.logicalWidth = width;
+    this.logicalHeight = height;
+    this.myCanvas.width = Math.round(width * dpr);
+    this.myCanvas.height = Math.round(height * dpr);
+    this.myCanvas.style.width = `${width}px`;
+    this.myCanvas.style.height = `${height}px`;
+
+    const ctx = this.getContext2d();
+    if (ctx && typeof ctx.setTransform === 'function') {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
   }
 
   /**
@@ -83,7 +97,9 @@ class TrailCanvas {
       return;
     }
 
-    ctx.clearRect(0, 0, this.myCanvas.width, this.myCanvas.height);
+    const width = this.logicalWidth || this.myCanvas.width;
+    const height = this.logicalHeight || this.myCanvas.height;
+    ctx.clearRect(0, 0, width, height);
   }
 
   /**

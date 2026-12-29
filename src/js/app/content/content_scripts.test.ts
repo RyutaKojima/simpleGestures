@@ -33,6 +33,9 @@ describe('ContentScripts - initialization and options', () => {
     const firstActionNameDiv = contentScripts.actionNameDiv;
 
     expect(firstInfoDiv).not.toBeNull();
+    expect(firstInfoDiv?.style.pointerEvents).toBe('none');
+    expect(firstInfoDiv?.style.zIndex).toBe('1000001');
+    expect(firstInfoDiv?.style.maxWidth).toBe('80vw');
     expect(firstCommandDiv).not.toBeNull();
     expect(firstActionNameDiv).not.toBeNull();
 

@@ -98,7 +98,7 @@ const bindCanvasGestureEvents = (context: CanvasEventContext): void => {
  * オプション画面でのジェスチャ入力用オーバーレイキャンバスを生成する
  */
 export const createGestureCanvasInput = (option: LibOption): GestureCanvasInput => {
-  const canvas = new TrailCanvas('gestureOptionCanvas', '10002');
+  const canvas = new TrailCanvas('gestureOptionCanvas', '10002', 'auto');
   const inputGesture = new InputGesture();
   let canvasEventAbortController: AbortController | null = null;
 
