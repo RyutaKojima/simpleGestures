@@ -1,6 +1,6 @@
 {
   "name": "simpleGestures",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "description": "`simpleGesture` is Chrome extension to add mouse gestures.",
   "packageManager": "pnpm@12.21.0",
   "scripts": {
