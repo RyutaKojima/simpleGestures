@@ -23,7 +23,7 @@ jobs:
       should_run: ${{ steps.filter.outputs.should_run }}
     steps:
       - name: Checkout repository
-        if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+        if: (github.event_name == 'pull_request' && github.event.pull_request.draft == false) || github.event_name == 'push'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -33,26 +33,40 @@ jobs:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           IS_DRAFT: ${{ github.event.pull_request.draft }}
           GITHUB_BASE_REF: ${{ github.base_ref }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            if [ "$IS_DRAFT" = "true" ]; then
+              echo "Draft PR のため E2E をスキップします。"
+              echo "should_run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if ! git fetch --no-tags --prune origin "${GITHUB_BASE_REF}"; then
+              echo "ベースブランチの取得に失敗したため、安全側で E2E を実行します。"
+              echo "should_run=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if ! changed_files="$(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD")"; then
+              echo "差分取得に失敗したため、安全側で E2E を実行します。"
+              echo "should_run=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            if [ -z "$GITHUB_EVENT_BEFORE" ] || [ "$GITHUB_EVENT_BEFORE" = "0000000000000000000000000000000000000000" ]; then
+              echo "比較元コミットが取得できないため、安全側で E2E を実行します。"
+              echo "should_run=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if ! changed_files="$(git diff --name-only "${GITHUB_EVENT_BEFORE}..HEAD")"; then
+              echo "差分取得に失敗したため、安全側で E2E を実行します。"
+              echo "should_run=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          else
             echo "should_run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "$IS_DRAFT" = "true" ]; then
-            echo "Draft PR のため E2E をスキップします。"
-            echo "should_run=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if ! git fetch --no-tags --prune origin "${GITHUB_BASE_REF}"; then
-            echo "ベースブランチの取得に失敗したため、安全側で E2E を実行します。"
-            echo "should_run=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if ! changed_files="$(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD")"; then
-            echo "差分取得に失敗したため、安全側で E2E を実行します。"
-            echo "should_run=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+
           pattern='^(src/|e2e/|scripts/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|playwright\.config\.ts$|tsconfig\.json$|\.github/workflows/e2e\.yml$)'
           if printf '%s\n' "$changed_files" | grep -Eq "$pattern"; then
             echo "E2E 関連ファイルの変更を検出しました。"
@@ -109,3 +123,30 @@ jobs:
           playwright-report/
           test-results/
         retention-days: 7
+
+  e2e-gate:
+    name: e2e-gate
+    needs: [pre-check, e2e]
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Evaluate E2E status
+        env:
+          PRE_CHECK_RESULT: ${{ needs.pre-check.result }}
+          SHOULD_RUN: ${{ needs.pre-check.outputs.should_run }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+        run: |
+          if [ "$PRE_CHECK_RESULT" != "success" ]; then
+            echo "pre-check が失敗したため E2E ゲートを失敗とします (result: $PRE_CHECK_RESULT)。"
+            exit 1
+          fi
+          if [ "$SHOULD_RUN" != "true" ]; then
+            echo "E2E 対象ファイルの変更がないため、E2E 実行をスキップしゲートを成功とします。"
+            exit 0
+          fi
+          if [ "$E2E_RESULT" != "success" ]; then
+            echo "E2E テストが成功しませんでした (result: $E2E_RESULT)。"
+            exit 1
+          fi
+          echo "全ての E2E テストが成功しました。"
