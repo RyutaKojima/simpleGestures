@@ -11,9 +11,9 @@ describe('Option', () => {
     expect(opt.commandTextOn).toBe(true);
     expect(opt.actionTextOn).toBe(true);
     expect(opt.trailOn).toBe(true);
-    expect(opt.gestureCloseTabWithoutPinned).toBe('DR');
-    expect(opt.gestureNewTab).toBe('D');
-    expect(opt.gestureReload).toBe('DU');
+    expect(opt.getGesture('gesture_close_tab_without_pinned')).toBe('DR');
+    expect(opt.getGesture('gesture_new_tab')).toBe('D');
+    expect(opt.getGesture('gesture_reload')).toBe('DU');
   });
 
   it('should override defaults and serialize to JSON', () => {
@@ -50,8 +50,8 @@ describe('Option', () => {
     expect(opt.lineWidth).toBe(3);
     expect(opt.enabled).toBe(true);
     expect(opt.language).toBe('Japanese');
-    expect(opt.gestureNewTab).toBe('D');
-    expect(opt.gestureCloseTabWithoutPinned).toBe('DR');
+    expect(opt.gestures.gesture_new_tab).toBe('D');
+    expect(opt.getGesture('gesture_close_tab_without_pinned')).toBe('DR');
 
     const validShortHex = new Option({ color_code: '#abc', line_width: '10' });
     expect(validShortHex.colorCode).toBe('#abc');
@@ -74,10 +74,10 @@ describe('Option - defaults and line_width boundaries', () => {
   });
 
   it('should handle gesture_reload_without_cache default, override, and serialization', () => {
-    expect(new Option().gestureReloadWithoutCache).toBe('');
+    expect(new Option().getGesture('gesture_reload_without_cache')).toBe('');
 
     const opt = new Option({ gesture_reload_without_cache: 'UD' });
-    expect(opt.gestureReloadWithoutCache).toBe('UD');
+    expect(opt.getGesture('gesture_reload_without_cache')).toBe('UD');
     expect(opt.serialize()).toHaveProperty('gesture_reload_without_cache', 'UD');
   });
 

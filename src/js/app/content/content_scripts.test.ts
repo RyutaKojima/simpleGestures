@@ -161,34 +161,47 @@ describe('ContentScripts - display lifecycle', () => {
     jest.restoreAllMocks();
   });
 
-  it('should attach and clear canvas/infoDiv according to options without duplicates', () => {
+  it('should attach and clear canvas/infoDiv inside open Shadow DOM without duplicates', () => {
     const clearCanvasSpy = jest.spyOn(trailCanvas, 'clearCanvas').mockImplementation();
     const setSizeSpy = jest.spyOn(trailCanvas, 'setCanvasSize').mockImplementation();
-    contentScripts.createInfoDiv();
-    contentScripts.option.setRawStorageData(
+    contentScripts.applyRawOption(
       JSON.stringify({action_text_on: false, command_text_on: false, trail_on: false}),
     );
 
     contentScripts.attachDisplay();
+    expect(document.getElementById('simpleGesturesOverlayHost')).toBeNull();
     expect(document.getElementById(trailCanvas.getCanvasId())).toBeNull();
     expect(document.getElementById(contentScripts.infoDiv!.id)).toBeNull();
 
-    contentScripts.option.setRawStorageData(
-      JSON.stringify({action_text_on: true, command_text_on: false, trail_on: true}),
+    contentScripts.applyRawOption(
+      JSON.stringify({
+        action_text_on: true,
+        color_code: '#00AAFF',
+        command_text_on: false,
+        trail_on: true,
+      }),
     );
     const appendSpy = jest.spyOn(document.body, 'appendChild');
     contentScripts.attachDisplay();
     contentScripts.attachDisplay();
-    expect(document.getElementById(trailCanvas.getCanvasId())).not.toBeNull();
-    expect(document.getElementById(contentScripts.infoDiv!.id)).not.toBeNull();
-    expect(setSizeSpy).toHaveBeenCalledTimes(1);
-    expect(appendSpy).toHaveBeenCalledTimes(2);
-
-    contentScripts.drawText('R', 'Right');
-    contentScripts.clearDisplay();
-    expect(clearCanvasSpy).toHaveBeenCalledTimes(1);
+    const host = document.getElementById('simpleGesturesOverlayHost');
+    expect(host).not.toBeNull();
+    expect(host?.shadowRoot?.mode).toBe('open');
     expect(document.getElementById(trailCanvas.getCanvasId())).toBeNull();
     expect(document.getElementById(contentScripts.infoDiv!.id)).toBeNull();
+    expect(host?.shadowRoot?.getElementById(trailCanvas.getCanvasId())).not.toBeNull();
+    expect(host?.shadowRoot?.getElementById(contentScripts.infoDiv!.id)).not.toBeNull();
+    expect(contentScripts.infoDiv?.style.color).toBe('rgb(0, 170, 255)');
+    expect(setSizeSpy).toHaveBeenCalledTimes(1);
+    expect(appendSpy).toHaveBeenCalledTimes(1);
+
+    contentScripts.drawText('R', 'Right');
+    expect(contentScripts.actionNameDiv!.textContent).toBe('Right');
+    contentScripts.clearDisplay();
+    expect(clearCanvasSpy).toHaveBeenCalledTimes(1);
+    expect(document.getElementById('simpleGesturesOverlayHost')).toBeNull();
+    expect(host?.shadowRoot?.getElementById(trailCanvas.getCanvasId())).toBeNull();
+    expect(host?.shadowRoot?.getElementById(contentScripts.infoDiv!.id)).toBeNull();
     expect(contentScripts.actionNameDiv!.textContent).toBe('');
 
     expect(() => contentScripts.clearDisplay()).not.toThrow();

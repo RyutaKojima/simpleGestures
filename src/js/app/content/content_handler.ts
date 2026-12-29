@@ -129,8 +129,6 @@ const handleMouseDown = (
     return;
   }
 
-  void state.contentScripts.loadOption().catch(console.error);
-
   if (state.inputKeyboard.isOn(Keyboard.KEY_CTRL)) {
     return;
   }
@@ -330,6 +328,18 @@ export const initContentHandler = (
 
   void contentScripts.loadOption().catch(console.error);
 
+  const onStorageChanged = (
+    changes: { [key: string]: chrome.storage.StorageChange },
+    areaName: string,
+  ): void => {
+    if (areaName !== 'local' || !Object.prototype.hasOwnProperty.call(changes, 'options')) {
+      return;
+    }
+    const nextValue = changes.options.newValue;
+    state.contentScripts.applyRawOption(typeof nextValue === 'string' ? nextValue : null);
+  };
+  chrome.storage?.onChanged?.addListener(onStorageChanged);
+
   void state.sendMessageToBackground({msg: 'nextMenuSkipGet'}).then((response) => {
     if (response && 'nextMenuSkip' in response && response.nextMenuSkip) {
       state.nextMenuSkip = true;
@@ -349,6 +359,7 @@ export const initContentHandler = (
     dispose: () => {
       abortController.abort();
       clearTimer();
+      chrome.storage?.onChanged?.removeListener(onStorageChanged);
     },
   };
 };

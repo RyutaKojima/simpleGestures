@@ -93,18 +93,28 @@ interface HandlerSetupOptions {
   userAgentDataPlatform?: string;
 }
 
+type StorageChangedListener = (
+  changes: { [key: string]: chrome.storage.StorageChange },
+  areaName: string,
+) => void;
+
 interface HandlerSetupResult {
   confirmMock: jest.Mock;
+  emitStorageChange: (
+    changes: { [key: string]: chrome.storage.StorageChange },
+    areaName?: string,
+  ) => void;
+  removeStorageListener: jest.Mock;
   sendMessage: jest.Mock;
 }
+
+const getOverlayElement = (id: string): HTMLElement | null =>
+  document.getElementById('simpleGesturesOverlayHost')?.shadowRoot?.getElementById(id) ?? null;
 
 let activeHandler: ContentHandlerInstance | null = null;
 let mockTime = 10000;
 
-const mockCanvasAndChrome = (config: HandlerSetupOptions): {
-  confirmMock: jest.Mock;
-  sendMessage: jest.Mock;
-} => {
+const mockCanvasAndChrome = (config: HandlerSetupOptions): HandlerSetupResult => {
   jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
     beginPath: jest.fn(),
     clearRect: jest.fn(),
@@ -113,6 +123,7 @@ const mockCanvasAndChrome = (config: HandlerSetupOptions): {
     lineTo: jest.fn(),
     lineWidth: 0,
     moveTo: jest.fn(),
+    setTransform: jest.fn(),
     stroke: jest.fn(),
     strokeStyle: '',
   } as unknown as CanvasRenderingContext2D);
@@ -125,6 +136,11 @@ const mockCanvasAndChrome = (config: HandlerSetupOptions): {
       );
     });
 
+  const storageListeners = new Set<StorageChangedListener>();
+  const removeStorageListener = jest.fn((listener: StorageChangedListener) => {
+    storageListeners.delete(listener);
+  });
+
   globalThis.chrome = {
     runtime: {sendMessage},
     storage: {
@@ -136,12 +152,25 @@ const mockCanvasAndChrome = (config: HandlerSetupOptions): {
           cb({options: JSON.stringify(config.options ?? {enabled: true, trail_on: true})});
         }),
       },
+      onChanged: {
+        addListener: jest.fn((listener: StorageChangedListener) => {
+          storageListeners.add(listener);
+        }),
+        removeListener: removeStorageListener,
+      },
     },
   } as unknown as typeof chrome;
 
+  const emitStorageChange = (
+    changes: { [key: string]: chrome.storage.StorageChange },
+    areaName = 'local',
+  ): void => {
+    storageListeners.forEach((listener) => listener(changes, areaName));
+  };
+
   const confirmMock = jest.fn().mockReturnValue(config.confirmResult ?? true);
   window.confirm = confirmMock;
-  return {confirmMock, sendMessage};
+  return {confirmMock, emitStorageChange, removeStorageListener, sendMessage};
 };
 
 const setupHandler = async (config: HandlerSetupOptions = {}): Promise<HandlerSetupResult> => {
@@ -154,12 +183,12 @@ const setupHandler = async (config: HandlerSetupOptions = {}): Promise<HandlerSe
   document.body.innerHTML =
     '<div><a id="testLink" href="https://example.com/test"><span>Click</span></a></div>';
 
-  const {confirmMock, sendMessage} = mockCanvasAndChrome(config);
+  const result = mockCanvasAndChrome(config);
   activeHandler = initContentHandler(
     config.reloadPage ? {reloadPage: config.reloadPage} : undefined,
   );
   await flushAsync();
-  return {confirmMock, sendMessage};
+  return result;
 };
 
 const cleanupHandler = (): void => {
@@ -232,7 +261,7 @@ describe('content_handler - keyboard, focus, and Ctrl suppression', () => {
     const link = document.getElementById('testLink')!;
     dispatchMouse('mousedown', 100, 100, {}, link);
     dispatchMouse('mousemove', 200, 100);
-    expect(document.getElementById('gestureTrailCanvas')).not.toBeNull();
+    expect(getOverlayElement('gestureTrailCanvas')).not.toBeNull();
   });
 
   it('should suppress gesture while Ctrl is pressed and resume after keyup', async () => {
@@ -243,12 +272,12 @@ describe('content_handler - keyboard, focus, and Ctrl suppression', () => {
     dispatchKey('keydown', 'Control', true, true);
     dispatchMouse('mousedown', 100, 100, {}, link);
     dispatchMouse('mousemove', 200, 100);
-    expect(document.getElementById('gestureTrailCanvas')).toBeNull();
+    expect(getOverlayElement('gestureTrailCanvas')).toBeNull();
 
     dispatchKey('keyup', 'Control', true);
     dispatchMouse('mousedown', 100, 100, {}, link);
     dispatchMouse('mousemove', 200, 100);
-    expect(document.getElementById('gestureTrailCanvas')).not.toBeNull();
+    expect(getOverlayElement('gestureTrailCanvas')).not.toBeNull();
   });
 
   it('should reset keyboard/gesture and reload options on trusted focus', async () => {
@@ -266,7 +295,7 @@ describe('content_handler - keyboard, focus, and Ctrl suppression', () => {
     const link = document.getElementById('testLink')!;
     dispatchMouse('mousedown', 100, 100, {}, link);
     dispatchMouse('mousemove', 200, 100);
-    expect(document.getElementById('gestureTrailCanvas')).not.toBeNull();
+    expect(getOverlayElement('gestureTrailCanvas')).not.toBeNull();
   });
 });
 
@@ -363,7 +392,7 @@ describe('content_handler - disabled state and event guards', () => {
     dispatchMouse('mouseup', 200, 100);
     const ctx = dispatchContextmenu();
 
-    expect(document.getElementById('gestureTrailCanvas')).toBeNull();
+    expect(getOverlayElement('gestureTrailCanvas')).toBeNull();
     expect(sendMessage).not.toHaveBeenCalled();
     expect(ctx.defaultPrevented).toBe(false);
   });
@@ -383,7 +412,7 @@ describe('content_handler - disabled state and event guards', () => {
     dispatchMouse('mousemove', 200, 100, {buttons: 0});
     dispatchMouse('mouseup', 200, 100, {button: 99});
 
-    expect(document.getElementById('gestureTrailCanvas')).toBeNull();
+    expect(getOverlayElement('gestureTrailCanvas')).toBeNull();
     expect(sendMessage).not.toHaveBeenCalled();
   });
 });
@@ -396,8 +425,8 @@ describe('content_handler - drawing options', () => {
     const link = document.getElementById('testLink')!;
     dispatchMouse('mousedown', 100, 100, {}, link);
     dispatchMouse('mousemove', 200, 100);
-    expect(document.getElementById('gestureTrailCanvas')).toBeNull();
-    expect(document.getElementById('infoDiv')).toBeNull();
+    expect(getOverlayElement('gestureTrailCanvas')).toBeNull();
+    expect(getOverlayElement('infoDiv')).toBeNull();
     dispatchMouse('mouseup', 200, 100);
 
     await setupHandler({options: {action_text_on: true, command_text_on: true, trail_on: true}});
@@ -409,11 +438,15 @@ describe('content_handler - drawing options', () => {
     dispatchMouse('mousemove', 200, 100);
     dispatchMouse('mousemove', 200, 200);
 
-    const infoAppends = appendSpy.mock.calls.filter(([n]) => (n as HTMLElement).id === 'infoDiv');
-    expect(infoAppends).toHaveLength(1);
+    const hostAppends = appendSpy.mock.calls.filter(
+      ([n]) => (n as HTMLElement).id === 'simpleGesturesOverlayHost',
+    );
+    expect(hostAppends).toHaveLength(1);
+    const shadow = document.getElementById('simpleGesturesOverlayHost')?.shadowRoot;
+    expect(shadow?.querySelectorAll('#infoDiv')).toHaveLength(1);
     dispatchMouse('mouseup', 200, 200);
-    expect(document.getElementById('gestureTrailCanvas')).toBeNull();
-    expect(document.getElementById('infoDiv')).toBeNull();
+    expect(getOverlayElement('gestureTrailCanvas')).toBeNull();
+    expect(getOverlayElement('infoDiv')).toBeNull();
   });
 });
 
@@ -627,7 +660,7 @@ describe('content_handler - disabled domains and gesture distance', () => {
     dispatchMouse('mouseup', 200, 100);
     const ctx = dispatchContextmenu();
 
-    expect(document.getElementById('gestureTrailCanvas')).toBeNull();
+    expect(getOverlayElement('gestureTrailCanvas')).toBeNull();
     expect(forwardSpy).not.toHaveBeenCalled();
     expect(sendMessage).not.toHaveBeenCalled();
     expect(ctx.defaultPrevented).toBe(false);
@@ -647,5 +680,42 @@ describe('content_handler - disabled domains and gesture distance', () => {
     dispatchMouse('mousemove', 160, 100);
     dispatchMouse('mouseup', 160, 100);
     expect(forwardSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('content_handler - chrome.storage.onChanged sync', () => {
+  afterEach(cleanupHandler);
+
+  it('applies local options changes immediately and ignores unrelated updates', async () => {
+    const {emitStorageChange, removeStorageListener} = await setupHandler();
+    const storageGet = chrome.storage.local.get as jest.Mock;
+    storageGet.mockClear();
+    const link = document.getElementById('testLink')!;
+
+    emitStorageChange({options: {newValue: JSON.stringify({enabled: false})}}, 'sync');
+    emitStorageChange({otherKey: {newValue: 'ignored'}}, 'local');
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    expect(getOverlayElement('gestureTrailCanvas')).not.toBeNull();
+    expect(storageGet).not.toHaveBeenCalled();
+    dispatchMouse('mouseup', 200, 100);
+
+    emitStorageChange({
+      options: {newValue: JSON.stringify({disabled_domains: ['localhost'], enabled: true})},
+    });
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    expect(getOverlayElement('gestureTrailCanvas')).toBeNull();
+    dispatchMouse('mouseup', 200, 100);
+
+    emitStorageChange({options: {newValue: undefined}});
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    expect(getOverlayElement('gestureTrailCanvas')).not.toBeNull();
+    dispatchMouse('mouseup', 200, 100);
+
+    activeHandler?.dispose();
+    activeHandler = null;
+    expect(removeStorageListener).toHaveBeenCalledTimes(1);
   });
 });

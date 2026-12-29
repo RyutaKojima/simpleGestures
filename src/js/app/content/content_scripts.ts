@@ -45,6 +45,7 @@ const scrollAncestors = (
 };
 
 const OPTION_LOAD_THROTTLE_MS = 1000;
+export const OVERLAY_HOST_ID = 'simpleGesturesOverlayHost';
 
 const CONTENT_ACTION_HANDLERS: Readonly<
   Record<ContentActionCode, (scripts: ContentScripts, target: Element | null) => void>
@@ -63,6 +64,8 @@ class ContentScripts {
   infoDiv: null | HTMLDivElement;
   commandDiv: null | HTMLDivElement;
   actionNameDiv: null | HTMLDivElement;
+  overlayHost: null | HTMLDivElement;
+  overlayRoot: null | ShadowRoot;
   trailCanvas: TrailCanvas;
   option: LibOption;
   latestOptionLoadedAt: number;
@@ -75,9 +78,46 @@ class ContentScripts {
     this.infoDiv = null;
     this.commandDiv = null;
     this.actionNameDiv = null;
+    this.overlayHost = null;
+    this.overlayRoot = null;
     this.trailCanvas = trailCanvas;
     this.option = new LibOption();
     this.latestOptionLoadedAt = 0;
+  }
+
+  /**
+   * Open Shadow DOM ホスト要素を初期化して返す
+   */
+  private ensureOverlayHost(): ShadowRoot {
+    if (!this.overlayHost) {
+      this.overlayHost = document.createElement('div');
+      this.overlayHost.id = OVERLAY_HOST_ID;
+      Object.assign(this.overlayHost.style, {
+        all: 'initial',
+        inset: '0px',
+        pointerEvents: 'none',
+        position: 'fixed',
+        zIndex: '2147483647',
+      });
+      this.overlayRoot = this.overlayHost.attachShadow({mode: 'open'});
+    }
+    return this.overlayRoot!;
+  }
+
+  /**
+   * Shadow DOM 内（または互換のため document 内）から要素を検索する
+   */
+  private findOverlayElement(id: string): HTMLElement | null {
+    return this.overlayRoot?.getElementById(id) ?? document.getElementById(id);
+  }
+
+  /**
+   * 生のストレージ JSON を即時反映してスタイル・HUD を更新する
+   */
+  applyRawOption(rawStorageData: string | null): void {
+    this.option.setRawStorageData(rawStorageData);
+    this.setCanvasStyle();
+    this.createInfoDiv();
   }
 
   /**
@@ -222,8 +262,7 @@ class ContentScripts {
       return false;
     }
 
-    // append されているか調べる。document.getElementById で取得出来たらOK
-    return document.getElementById(id) !== null;
+    return this.findOverlayElement(id) !== null;
   }
 
   /**
@@ -233,16 +272,16 @@ class ContentScripts {
    * @param {string} actionName
    */
   drawText(commandName: string, actionName: string): void {
-    if (!this.infoDiv || !document.getElementById(this.infoDiv.id)) {
+    if (!this.infoDiv || !this.findOverlayElement(this.infoDiv.id)) {
       return;
     }
 
-    const divAction = this.actionNameDiv ? document.getElementById(this.actionNameDiv.id) : null;
+    const divAction = this.actionNameDiv ? this.findOverlayElement(this.actionNameDiv.id) : null;
     if (divAction) {
       divAction.textContent = this.option.isActionTextOn() && actionName ? actionName : '';
     }
 
-    const divCommand = this.commandDiv ? document.getElementById(this.commandDiv.id) : null;
+    const divCommand = this.commandDiv ? this.findOverlayElement(this.commandDiv.id) : null;
     if (divCommand) {
       if (this.option.isCommandTextOn()) {
         renderCommandArrows(divCommand, commandName);
@@ -260,21 +299,33 @@ class ContentScripts {
   }
 
   /**
-   * ジェスチャ描画用のキャンバス・情報要素を DOM に追加する
+   * ジェスチャ描画用のキャンバス・情報要素を Open Shadow DOM 内に追加する
    */
   attachDisplay(): void {
-    if (this.option.isTrailOn() && !this.elementExists(this.trailCanvas.getCanvasId())) {
-      document.body.appendChild(this.trailCanvas.getCanvas());
+    const shouldAttachTrail =
+      this.option.isTrailOn() && !this.elementExists(this.trailCanvas.getCanvasId());
+    const shouldAttachInfo = Boolean(
+      this.infoDiv &&
+      !this.infoDiv.isConnected &&
+      (this.option.isActionTextOn() || this.option.isCommandTextOn()),
+    );
+    if (!shouldAttachTrail && !shouldAttachInfo) {
+      return;
+    }
+
+    const shadowRoot = this.ensureOverlayHost();
+    if (this.overlayHost && !this.overlayHost.isConnected) {
+      document.body.appendChild(this.overlayHost);
+    }
+
+    if (shouldAttachTrail) {
+      shadowRoot.appendChild(this.trailCanvas.getCanvas());
       this.trailCanvas.setCanvasSize(window.innerWidth, window.innerHeight);
       this.setCanvasStyle();
     }
 
-    if (
-      this.infoDiv &&
-      !this.infoDiv.isConnected &&
-      (this.option.isActionTextOn() || this.option.isCommandTextOn())
-    ) {
-      document.body.appendChild(this.infoDiv);
+    if (shouldAttachInfo && this.infoDiv) {
+      shadowRoot.appendChild(this.infoDiv);
     }
   }
 
@@ -282,18 +333,22 @@ class ContentScripts {
    * ジェスチャ描画用のキャンバス・情報要素の内容をクリアし DOM から削除する
    */
   clearDisplay(): void {
-    const canvasElement = document.getElementById(this.trailCanvas.getCanvasId());
+    const canvasElement = this.findOverlayElement(this.trailCanvas.getCanvasId());
     if (canvasElement) {
       this.trailCanvas.clearCanvas();
       canvasElement.remove();
     }
 
     if (this.infoDiv) {
-      const infoElement = document.getElementById(this.infoDiv.id);
+      const infoElement = this.findOverlayElement(this.infoDiv.id);
       if (infoElement) {
         this.clearText();
         infoElement.remove();
       }
+    }
+
+    if (this.overlayHost?.isConnected) {
+      this.overlayHost.remove();
     }
   }
 
