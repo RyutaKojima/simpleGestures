@@ -223,15 +223,23 @@ describe('options_page initialization', () => {
 
   it('should initialize DOM with default option values and SVG arrow preview', () => {
     const gestureNewTab = document.getElementById('gesture_new_tab') as HTMLInputElement;
+    const gesturePinTab = document.getElementById('gesture_pin_tab') as HTMLInputElement;
     const viewSpan = gestureNewTab.parentElement?.querySelector('.views-gesture');
+    const emptyViewSpan = gesturePinTab.parentElement?.querySelector('.views-gesture');
     const resetBtn = document.querySelector(
       '.reset_gesture[data-target="gesture_new_tab"]',
     ) as HTMLButtonElement;
+    const assignedCountEl = document.getElementById('gesture_assigned_count');
+    const defaultAssigned = GESTURE_DEFINITIONS.filter((def) => Boolean(def.defaultCommand)).length;
     expect((document.getElementById('enabled') as HTMLInputElement).checked).toBe(true);
     expect((document.getElementById('color_code') as HTMLInputElement).value).toBe('#ff0000');
+    expect(document.getElementById('color_code_value')?.textContent).toBe('#FF0000');
     expect((document.getElementById('line_width') as HTMLInputElement).value).toBe('3');
     expect((document.getElementById('languageJapanese') as HTMLInputElement).checked).toBe(true);
     expect(gestureNewTab.style.display).toBe('none');
+    expect(viewSpan?.classList.contains('is-assigned')).toBe(true);
+    expect(emptyViewSpan?.classList.contains('is-assigned')).toBe(false);
+    expect(assignedCountEl?.textContent).toBe(`${defaultAssigned} / ${GESTURE_DEFINITIONS.length}`);
     expect(viewSpan?.querySelectorAll('svg')).toHaveLength(1);
     expect(viewSpan?.getAttribute('aria-label')).toBe('↓');
     expect(resetBtn.getAttribute('aria-label')).toBe(
@@ -320,6 +328,7 @@ describe('options_page general option events', () => {
     enabled.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
     await flushPromises();
 
+    expect(document.getElementById('color_code_value')?.textContent).toBe('#00FF00');
     expect(env.getSavedOptions()).toMatchObject({
       color_code: '#00ff00',
       enabled: false,
@@ -533,13 +542,20 @@ describe('options_page gesture reset', () => {
       '.reset_gesture[data-target="gesture_new_tab"]',
     ) as HTMLButtonElement;
     const viewSpan = input.parentElement?.querySelector('.views-gesture') as HTMLElement;
+    const assignedCountEl = document.getElementById('gesture_assigned_count');
+    const defaultAssigned = GESTURE_DEFINITIONS.filter((def) => Boolean(def.defaultCommand)).length;
 
     resetBtn.dispatchEvent(new Event('click', {bubbles: true}));
     expect(input.value).toBe('D');
+    expect(viewSpan.classList.contains('is-assigned')).toBe(true);
 
     resetBtn.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
     await flushPromises();
     expect(input.value).toBe('');
+    expect(viewSpan.classList.contains('is-assigned')).toBe(false);
+    expect(assignedCountEl?.textContent).toBe(
+      `${defaultAssigned - 1} / ${GESTURE_DEFINITIONS.length}`,
+    );
     expect(viewSpan.textContent).toBe('\u00A0');
     expect(viewSpan.querySelectorAll('svg')).toHaveLength(0);
     expect(viewSpan.getAttribute('aria-label')).toBeNull();

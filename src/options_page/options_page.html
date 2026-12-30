@@ -1,235 +1,378 @@
 <!DOCTYPE html>
+<html lang="ja">
 <head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>simpleGestures Option</title>
-	<script src="../handler.js"></script>
-
-	<link rel="stylesheet" type="text/css" href="./options_page.css">
-	<script src="./index.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>simpleGestures Settings</title>
+  <script src="../handler.js"></script>
+  <link rel="stylesheet" type="text/css" href="./options_page.css">
+  <script src="./index.js"></script>
 </head>
 <body>
-	<section class="section options-section">
-		<div class="container">
-			<h3 class="title is-3">
-				<span class="class_English">simpleGestures Option</span>
-				<span class="class_Japanese">simpleGestures設定</span>
-			</h3>
+  <main class="options-shell">
+    <header class="page-header">
+      <div class="brand">
+        <img src="../img/icon_48.png" alt="" class="brand-icon" width="36" height="36">
+        <div class="brand-text">
+          <h1 class="brand-title">
+            <span class="class_English">simpleGestures</span>
+            <span class="class_Japanese">simpleGestures</span>
+          </h1>
+          <p class="brand-subtitle">
+            <span class="class_English">Mouse gesture preferences</span>
+            <span class="class_Japanese">マウスジェスチャ設定</span>
+          </p>
+        </div>
+      </div>
+      <div class="autosave-badge" role="status">
+        <span class="autosave-dot" aria-hidden="true"></span>
+        <span class="class_English">Auto-saved</span>
+        <span class="class_Japanese">自動保存</span>
+      </div>
+    </header>
 
-			<div class="notification options-notice">
-				<span class="class_English">Settings are saved automatically</span>
-				<span class="class_Japanese">設定は自動で保存されます。</span>
-			</div>
+    <nav class="tabs" aria-label="Settings sections">
+      <ul role="tablist">
+        <li role="presentation">
+          <a
+            id="tab_btn2"
+            class="changeTab"
+            role="tab"
+            aria-controls="content-gesture"
+            aria-selected="true"
+            tabindex="0"
+            data-show-body="content-gesture"
+          >
+            <span class="class_English">Gestures</span>
+            <span class="class_Japanese">ジェスチャ</span>
+          </a>
+        </li>
+        <li role="presentation">
+          <a
+            id="tab_btn1"
+            class="changeTab"
+            role="tab"
+            aria-controls="content_general"
+            aria-selected="false"
+            tabindex="0"
+            data-show-body="content_general"
+          >
+            <span class="class_English">General</span>
+            <span class="class_Japanese">基本設定</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
 
-			<div class="tabs is-small is-boxed options-tabs">
-				<ul role="tablist">
-					<li class="is-active" role="presentation">
-						<a id="tab_btn1" class="changeTab" role="tab" aria-controls="content_general" aria-selected="false" tabindex="0" data-show-body="content_general" data-set-color="color-lightblue">
-							<span class="class_English">General Settings</span>
-							<span class="class_Japanese">基本設定</span>
-						</a>
-					</li>
-					<li role="presentation">
-						<a id="tab_btn2" class="changeTab" role="tab" aria-controls="content-gesture" aria-selected="true" tabindex="0" data-show-body="content-gesture" data-set-color="color-yellow">
-							<span class="class_English">Gesture Settings</span>
-							<span class="class_Japanese">ジェスチャの設定</span>
-						</a>
-					</li>
-				</ul>
-			</div>
-			<div class="box js-switch-color">
-				<!-- =========================================================================================== -->
-				<div id="content_general" class="tabBody content_general" role="tabpanel" aria-labelledby="tab_btn1">
-					<table class="table">
-						<tbody>
-						<tr>
-							<th>
-								<span class="class_English">Enable the simpleGestures on this device</span>
-								<span class="class_Japanese">この端末でsimpleGesturesを有効にする</span>
-							</th>
-							<td>
-								<label class="checkbox">
-									<input class="checkbox" type="checkbox" id="enabled">
-									<span class="class_English">Enable when you check on.</span>
-									<span class="class_Japanese">有効</span>
-								</label>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								<label for="disabled_domains">
-									<span class="class_English">Disabled sites (domains)</span>
-									<span class="class_Japanese">無効にするサイト（ドメイン）</span>
-								</label>
-							</th>
-							<td>
-								<textarea class="textarea" id="disabled_domains" rows="4" aria-describedby="disabled_domains_help" placeholder="example.com&#10;*.example.org"></textarea>
-								<p id="disabled_domains_help" class="help">
-									<span class="class_English">One domain per line. Use *.example.com to include subdomains.</span>
-									<span class="class_Japanese">1行に1ドメインを入力してください。サブドメインを含める場合は *.example.com と指定します。</span>
-								</p>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								<span class="class_English">Use Language</span>
-								<span class="class_Japanese">言語設定</span>
-							</th>
-							<td>
-								<div class="field">
-									<div class="control">
-										<label for="languageEnglish" class="radio">
-											<input type="radio" name="language" value="English" id="languageEnglish">
-											English
-										</label>
-										<label for="languageJapanese" class="radio">
-											<input type="radio" name="language" value="Japanese" id="languageJapanese">
-											日本語
-										</label>
-									</div>
-								</div>
-							</td>
-						</tr>
-						<tr>
-							<th id="label_color_code">
-								<span class="class_English">Trail line color.</span>
-								<span class="class_Japanese">ラインの色</span>
-							</th>
-							<td>
-								<input type="color" id="color_code" class="color-picker" aria-labelledby="label_color_code" />
-							</td>
-						</tr>
-						<tr>
-							<th>
-								<span class="class_English">Trail line width</span>
-								<span class="class_Japanese">ラインの幅</span>
-							</th>
-							<td>
-								<div class="field has-addons">
-									<div class="control">
-										<input class="input" type="number" id="line_width" min="1" max="50" step="1" aria-describedby="line_width_help" />
-									</div>
-									<div class="control">
-										<a class="button is-static">
-											px
-										</a>
-									</div>
-								</div>
-								<p id="line_width_help" class="help">
-									<span class="class_English">Enter an integer between 1 and 50.</span>
-									<span class="class_Japanese">1〜50 の整数を入力してください。</span>
-								</p>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								<label for="gesture_distance">
-									<span class="class_English">Gesture detection distance</span>
-									<span class="class_Japanese">ジェスチャの認識距離</span>
-								</label>
-							</th>
-							<td>
-								<div class="field has-addons">
-									<div class="control">
-										<input class="input" type="number" id="gesture_distance" min="5" max="100" step="1" aria-describedby="gesture_distance_help" />
-									</div>
-									<div class="control">
-										<a class="button is-static">
-											px
-										</a>
-									</div>
-								</div>
-								<p id="gesture_distance_help" class="help">
-									<span class="class_English">Enter an integer between 5 and 100. Higher values reduce accidental triggers.</span>
-									<span class="class_Japanese">5〜100 の整数を入力してください。値を大きくすると誤認識が減ります。</span>
-								</p>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								<span class="class_English">View gesture text.</span>
-								<span class="class_Japanese">ジェスチャテキストを表示する</span>
-							</th>
-							<td>
-								<label class="checkbox">
-									<input class="checkbox" type="checkbox" id="command_text_on">
-									<span class="class_English">Displayed when you check on.</span>
-									<span class="class_Japanese">表示する</span>
-								</label>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								<span class="class_English">View gesture action.</span>
-								<span class="class_Japanese">実行するアクション名を表示する</span>
-							</th>
-							<td>
-								<label class="checkbox">
-									<input class="checkbox" type="checkbox" id="action_text_on">
-									<span class="class_English">Displayed when you check on.</span>
-									<span class="class_Japanese">表示する</span>
-								</label>
-							</td>
-						</tr>
-						<tr>
-							<th>
-								<span class="class_English">View gesture trail.</span>
-								<span class="class_Japanese">ジェスチャの軌跡を表示する</span>
-							</th>
-							<td>
-								<label class="checkbox">
-									<input class="checkbox" type="checkbox" id="trail_on">
-									<span class="class_English">Displayed when you check on.</span>
-									<span class="class_Japanese">表示する</span>
-								</label>
-							</td>
-						</tr>
-						</tbody>
-					</table>
-				</div>
-				<!-- =========================================================================================== -->
-				<div id="content-gesture" class="tabBody content-gesture" role="tabpanel" aria-labelledby="tab_btn2">
-					<table class="table is-narrow is-hoverable">
-						<thead>
-						<tr>
-							<th>
-								<span class="class_English">action name</span>
-								<span class="class_Japanese">ジェスチャ名</span>
-							</th>
-							<th>
-								<span class="class_English">gesture command</span>
-								<span class="class_Japanese">コマンド</span>
-							</th>
-						</tr>
-						</thead>
-						<tbody id="gesture_table_body"></tbody>
-					</table>
-				</div>
-			</div>
+    <section
+      id="content-gesture"
+      class="tabBody content-gesture"
+      role="tabpanel"
+      aria-labelledby="tab_btn2"
+    >
+      <div class="surface-card gesture-card">
+        <div class="gesture-toolbar">
+          <p class="gesture-hint">
+            <span class="class_English">Click a command slot to draw a gesture.</span>
+            <span class="class_Japanese">右の枠をクリックして、マウスでジェスチャを描くと登録できます。</span>
+          </p>
+          <div class="gesture-count">
+            <span class="class_English">Assigned</span>
+            <span class="class_Japanese">登録済み</span>
+            <span id="gesture_assigned_count" class="count-badge">0 / 30</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="gesture-table">
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span class="class_English">Action</span>
+                  <span class="class_Japanese">アクション</span>
+                </th>
+                <th scope="col">
+                  <span class="class_English">Gesture</span>
+                  <span class="class_Japanese">コマンド</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="gesture_table_body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
-			<div class="box io-box">
-				<div class="io-actions">
-					<button id="export_options" type="button" class="button">
-						<span class="class_English">Export settings</span>
-						<span class="class_Japanese">設定をエクスポート</span>
-					</button>
-					<button id="import_options" type="button" class="button">
-						<span class="class_English">Import settings</span>
-						<span class="class_Japanese">設定をインポート</span>
-					</button>
-					<input type="file" id="import_options_file" class="is-hidden" accept="application/json,.json" />
-				</div>
-				<p id="io_status_message" class="help" role="status" aria-live="polite"></p>
-			</div>
+    <section
+      id="content_general"
+      class="tabBody content_general"
+      role="tabpanel"
+      aria-labelledby="tab_btn1"
+    >
+      <div class="settings-stack">
+        <section class="surface-card settings-group">
+          <h2 class="group-title">
+            <span class="class_English">General</span>
+            <span class="class_Japanese">一般</span>
+          </h2>
 
-			<div class="box reset-box">
-				<button id="reset_all" class="button is-danger is-outlined">
-					<span class="delete" aria-hidden="true"></span>
-					<span class="class_English">reset all options</span>
-					<span class="class_Japanese">すべての設定を初期化</span>
-				</button>
-			</div>
-		</div>
-	</section>
+          <div class="setting-row">
+            <div class="setting-info">
+              <label for="enabled" class="setting-label">
+                <span class="class_English">Enable simpleGestures</span>
+                <span class="class_Japanese">この端末で有効にする</span>
+              </label>
+              <p class="setting-desc">
+                <span class="class_English">Turn mouse gestures on or off on this device.</span>
+                <span class="class_Japanese">オフにするとすべてのページでジェスチャを停止します。</span>
+              </p>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch" for="enabled">
+                <input class="toggle-input" type="checkbox" id="enabled">
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label">
+                <span class="class_English">Language</span>
+                <span class="class_Japanese">言語</span>
+              </span>
+              <p class="setting-desc">
+                <span class="class_English">Display language for settings and HUD labels.</span>
+                <span class="class_Japanese">設定画面とアクション名の表示言語を切り替えます。</span>
+              </p>
+            </div>
+            <div class="setting-control">
+              <div class="segment-group" role="radiogroup" aria-label="Language">
+                <label for="languageJapanese" class="segment-option">
+                  <input type="radio" name="language" value="Japanese" id="languageJapanese">
+                  <span class="segment-label">日本語</span>
+                </label>
+                <label for="languageEnglish" class="segment-option">
+                  <input type="radio" name="language" value="English" id="languageEnglish">
+                  <span class="segment-label">English</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-row setting-row-block">
+            <div class="setting-info">
+              <label for="disabled_domains" class="setting-label">
+                <span class="class_English">Disabled sites</span>
+                <span class="class_Japanese">無効にするサイト（ドメイン）</span>
+              </label>
+              <p id="disabled_domains_help" class="help">
+                <span class="class_English">One domain per line. Use *.example.com to include subdomains.</span>
+                <span class="class_Japanese">1行に1ドメインを入力します。サブドメインを含める場合は *.example.com と指定してください。</span>
+              </p>
+            </div>
+            <div class="setting-control setting-control-full">
+              <textarea
+                class="textarea"
+                id="disabled_domains"
+                rows="4"
+                aria-describedby="disabled_domains_help"
+                placeholder="example.com&#10;*.example.org"
+              ></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section class="surface-card settings-group">
+          <h2 class="group-title">
+            <span class="class_English">Appearance &amp; Display</span>
+            <span class="class_Japanese">見た目と表示</span>
+          </h2>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span id="label_color_code" class="setting-label">
+                <span class="class_English">Trail &amp; label color</span>
+                <span class="class_Japanese">ラインと文字の色</span>
+              </span>
+              <p class="setting-desc">
+                <span class="class_English">Color used for the drawn trail and HUD text.</span>
+                <span class="class_Japanese">軌跡ライン・矢印・アクション名に適用されます。</span>
+              </p>
+            </div>
+            <div class="setting-control">
+              <div class="color-control">
+                <input
+                  type="color"
+                  id="color_code"
+                  class="color-picker"
+                  aria-labelledby="label_color_code"
+                >
+                <span id="color_code_value" class="color-value">#FF0000</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label for="line_width" class="setting-label">
+                <span class="class_English">Trail width</span>
+                <span class="class_Japanese">ラインの太さ</span>
+              </label>
+              <p id="line_width_help" class="help">
+                <span class="class_English">Enter an integer between 1 and 50.</span>
+                <span class="class_Japanese">1〜50 の整数を入力してください。</span>
+              </p>
+            </div>
+            <div class="setting-control">
+              <div class="number-field">
+                <input
+                  class="input number-input"
+                  type="number"
+                  id="line_width"
+                  min="1"
+                  max="50"
+                  step="1"
+                  aria-describedby="line_width_help"
+                >
+                <span class="input-unit">px</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label for="trail_on" class="setting-label">
+                <span class="class_English">Show trail</span>
+                <span class="class_Japanese">軌跡ラインを表示</span>
+              </label>
+              <p class="setting-desc">
+                <span class="class_English">Draw a line along your mouse movement.</span>
+                <span class="class_Japanese">ドラッグ中のマウスの軌跡を画面に描きます。</span>
+              </p>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch" for="trail_on">
+                <input class="toggle-input" type="checkbox" id="trail_on">
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label for="command_text_on" class="setting-label">
+                <span class="class_English">Show command arrows</span>
+                <span class="class_Japanese">コマンド矢印を表示</span>
+              </label>
+              <p class="setting-desc">
+                <span class="class_English">Display directional arrows while gesturing.</span>
+                <span class="class_Japanese">入力中の方向矢印を画面中央に表示します。</span>
+              </p>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch" for="command_text_on">
+                <input class="toggle-input" type="checkbox" id="command_text_on">
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label for="action_text_on" class="setting-label">
+                <span class="class_English">Show action name</span>
+                <span class="class_Japanese">アクション名を表示</span>
+              </label>
+              <p class="setting-desc">
+                <span class="class_English">Preview the matched action before release.</span>
+                <span class="class_Japanese">実行されるアクション名を画面中央に表示します。</span>
+              </p>
+            </div>
+            <div class="setting-control">
+              <label class="toggle-switch" for="action_text_on">
+                <input class="toggle-input" type="checkbox" id="action_text_on">
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="surface-card settings-group">
+          <h2 class="group-title">
+            <span class="class_English">Sensitivity</span>
+            <span class="class_Japanese">操作感</span>
+          </h2>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label for="gesture_distance" class="setting-label">
+                <span class="class_English">Detection distance</span>
+                <span class="class_Japanese">ジェスチャの認識距離</span>
+              </label>
+              <p id="gesture_distance_help" class="help">
+                <span class="class_English">5–100 px. Higher values reduce accidental triggers.</span>
+                <span class="class_Japanese">5〜100 の整数。大きくすると誤認識が減ります。</span>
+              </p>
+            </div>
+            <div class="setting-control">
+              <div class="number-field">
+                <input
+                  class="input number-input"
+                  type="number"
+                  id="gesture_distance"
+                  min="5"
+                  max="100"
+                  step="1"
+                  aria-describedby="gesture_distance_help"
+                >
+                <span class="input-unit">px</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <footer class="utility-grid">
+      <section class="surface-card utility-card">
+        <h2 class="utility-title">
+          <span class="class_English">Backup</span>
+          <span class="class_Japanese">バックアップ</span>
+        </h2>
+        <div class="io-actions">
+          <button id="export_options" type="button" class="button button-secondary">
+            <span class="class_English">Export settings</span>
+            <span class="class_Japanese">設定をエクスポート</span>
+          </button>
+          <button id="import_options" type="button" class="button button-secondary">
+            <span class="class_English">Import settings</span>
+            <span class="class_Japanese">設定をインポート</span>
+          </button>
+          <input
+            type="file"
+            id="import_options_file"
+            class="is-hidden"
+            accept="application/json,.json"
+          >
+        </div>
+        <p id="io_status_message" class="help status-message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="surface-card utility-card utility-card-danger">
+        <h2 class="utility-title">
+          <span class="class_English">Reset</span>
+          <span class="class_Japanese">初期化</span>
+        </h2>
+        <p class="utility-desc">
+          <span class="class_English">Restore all preferences and gestures to defaults.</span>
+          <span class="class_Japanese">すべての設定とジェスチャを初期状態に戻します。</span>
+        </p>
+        <button id="reset_all" type="button" class="button button-danger">
+          <span class="class_English">Reset all options</span>
+          <span class="class_Japanese">すべての設定を初期化</span>
+        </button>
+      </section>
+    </footer>
+  </main>
 </body>
 </html>
