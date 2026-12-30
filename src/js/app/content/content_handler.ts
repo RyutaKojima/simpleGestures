@@ -1,6 +1,5 @@
 import {isHostnameDisabled} from '../domain_matcher';
 import InputGesture from '../domains/Entities/InputGesture';
-import MousePoint from '../domains/ValueObjects/MousePoint';
 import Keyboard from '../keyboard';
 import Mouse from '../mouse';
 import {isMacOrLinuxPlatform} from '../platform';
@@ -24,12 +23,19 @@ interface VersionUpNotifier {
 }
 
 interface ContentHandlerState {
+  activeAbortController: AbortController | null;
   contentScripts: ContentScripts;
   inputGesture: InputGesture;
   inputKeyboard: Keyboard;
+  isDisabled: boolean;
+  isScrollOffsetDirty: boolean;
   nextMenuSkip: boolean;
+  onContextMenu: (event: MouseEvent) => boolean | void;
+  scrollOffsetX: number;
+  scrollOffsetY: number;
   sendMessageToBackground: (param: SendMessageParameter) => Promise<BackgroundResponse>;
   startTarget: Element | null;
+  trackingAbortController: AbortController | null;
   trailCanvas: TrailCanvas;
   versionUp: VersionUpNotifier;
 }
@@ -42,10 +48,27 @@ const scrollTop = (): number =>
 const scrollLeft = (): number =>
   document.documentElement?.scrollLeft || document.body?.scrollLeft || 0;
 
-const getViewportMousePoint = (event: MouseEvent): MousePoint =>
-  new MousePoint(event.pageX - scrollLeft(), event.pageY - scrollTop());
+const updateScrollOffsetCache = (state: ContentHandlerState): void => {
+  state.scrollOffsetX = scrollLeft();
+  state.scrollOffsetY = scrollTop();
+  state.isScrollOffsetDirty = false;
+};
 
-const createVersionUpNotifier = (reloadPage: () => void): VersionUpNotifier => {
+const addGesturePointFromEvent = (state: ContentHandlerState, event: MouseEvent): void => {
+  if (state.isScrollOffsetDirty) {
+    updateScrollOffsetCache(state);
+  }
+  state.inputGesture.addCoordinates(
+    event.pageX - state.scrollOffsetX,
+    event.pageY - state.scrollOffsetY,
+    state.contentScripts.option.getGestureDistance(),
+  );
+};
+
+const createVersionUpNotifier = (
+  reloadPage: () => void,
+  onInvalidated: () => void,
+): VersionUpNotifier => {
   const versionUp: VersionUpNotifier = {
     confirmText: [
       'simpleGesturesが更新されました。',
@@ -65,6 +88,7 @@ const createVersionUpNotifier = (reloadPage: () => void): VersionUpNotifier => {
         }
 
         versionUp.isAlreadyConfirmed = true;
+        onInvalidated();
       }
 
       return true;
@@ -74,7 +98,7 @@ const createVersionUpNotifier = (reloadPage: () => void): VersionUpNotifier => {
   return versionUp;
 };
 
-const isExtensionDisabled = (state: ContentHandlerState): boolean =>
+const computeExtensionDisabled = (state: ContentHandlerState): boolean =>
   !state.contentScripts.option.getEnabled()
   || state.versionUp.isAlreadyConfirmed
   || isHostnameDisabled(
@@ -87,7 +111,7 @@ const canHandleGestureMouseEvent = (
   state: ContentHandlerState,
   event: MouseEvent,
 ): boolean =>
-  event.isTrusted && !isExtensionDisabled(state) && !state.inputKeyboard.isOn(Keyboard.KEY_CTRL);
+  event.isTrusted && !state.isDisabled && !state.inputKeyboard.isOn(Keyboard.KEY_CTRL);
 
 /**
  * content_scripts->backgroundへのデータ送信関数を生成する
@@ -121,50 +145,41 @@ const createMessageSender = (
     });
 };
 
-const handleMouseDown = (
-  state: ContentHandlerState,
-  event: MouseEvent,
-): void => {
-  if (!event.isTrusted || isExtensionDisabled(state)) {
-    return;
+const stopGestureTracking = (state: ContentHandlerState): void => {
+  if (state.trackingAbortController) {
+    state.trackingAbortController.abort();
+    state.trackingAbortController = null;
   }
+};
 
-  if (state.inputKeyboard.isOn(Keyboard.KEY_CTRL)) {
-    return;
-  }
-
-  if (event.button !== RIGHT_MOUSE_BUTTON) {
-    return;
-  }
-
-  state.startTarget = event.target as Element | null;
-  state.inputGesture
-    .setLinkUrl(Mouse.getHref(event))
-    .addPoint(getViewportMousePoint(event), state.contentScripts.option.getGestureDistance());
-
-  if (state.inputGesture.isUpdateLine) {
-    state.inputGesture.updateAction(state.contentScripts.option);
-  }
-
-  state.trailCanvas.clearCanvas();
+const resetActiveGesture = (state: ContentHandlerState): void => {
+  stopGestureTracking(state);
+  state.startTarget = null;
+  state.inputGesture.clear();
+  state.contentScripts.clearDisplay();
 };
 
 const handleMouseMove = (state: ContentHandlerState, event: MouseEvent): void => {
-  if (!canHandleGestureMouseEvent(state, event)) {
+  if (!event.isTrusted) {
     return;
   }
 
-  if ((event.buttons & 2) !== 2) {
+  if (
+    state.isDisabled
+    || state.inputKeyboard.isOn(Keyboard.KEY_CTRL)
+    || (event.buttons & 2) !== 2
+  ) {
+    resetActiveGesture(state);
     return;
   }
 
-  state.inputGesture.addPoint(
-    getViewportMousePoint(event),
-    state.contentScripts.option.getGestureDistance(),
-  );
+  const prevCommand = state.inputGesture.gestureCommands.rawString;
+  addGesturePointFromEvent(state, event);
 
   if (state.inputGesture.isUpdateLine) {
-    state.inputGesture.updateAction(state.contentScripts.option);
+    if (state.inputGesture.gestureCommands.rawString !== prevCommand) {
+      state.inputGesture.updateAction(state.contentScripts.option);
+    }
     state.contentScripts.attachDisplay();
 
     const listParam: LineParameter = {
@@ -182,11 +197,11 @@ const handleMouseMove = (state: ContentHandlerState, event: MouseEvent): void =>
 };
 
 const handleMouseUp = (state: ContentHandlerState, event: MouseEvent): void => {
-  if (!event.isTrusted || isExtensionDisabled(state)) {
+  if (!event.isTrusted) {
     return;
   }
 
-  if (state.inputGesture.gestureCommands.rawString) {
+  if (!state.isDisabled && state.inputGesture.gestureCommands.rawString) {
     state.nextMenuSkip = true;
     void state.sendMessageToBackground({msg: 'nextMenuSkipOn'});
 
@@ -206,9 +221,49 @@ const handleMouseUp = (state: ContentHandlerState, event: MouseEvent): void => {
     }
   }
 
-  state.startTarget = null;
-  state.inputGesture.clear();
-  state.contentScripts.clearDisplay();
+  resetActiveGesture(state);
+};
+
+const startGestureTracking = (state: ContentHandlerState): void => {
+  if (state.trackingAbortController) {
+    return;
+  }
+  const trackingAbortController = new AbortController();
+  const {signal} = trackingAbortController;
+  state.trackingAbortController = trackingAbortController;
+
+  document.addEventListener('mousemove', (event: MouseEvent) => {
+    handleMouseMove(state, event);
+  }, {passive: true, signal});
+  document.addEventListener('mouseup', (event: MouseEvent) => {
+    handleMouseUp(state, event);
+  }, {passive: true, signal});
+  window.addEventListener('scroll', () => {
+    state.isScrollOffsetDirty = true;
+  }, {passive: true, signal});
+};
+
+const handleMouseDown = (
+  state: ContentHandlerState,
+  event: MouseEvent,
+): void => {
+  if (!canHandleGestureMouseEvent(state, event) || event.button !== RIGHT_MOUSE_BUTTON) {
+    return;
+  }
+
+  updateScrollOffsetCache(state);
+  state.startTarget = event.target as Element | null;
+  state.inputGesture.setLinkUrl(Mouse.getHref(event));
+  addGesturePointFromEvent(state, event);
+
+  if (state.inputGesture.isUpdateLine) {
+    state.inputGesture.updateAction(state.contentScripts.option);
+  }
+
+  if (state.trailCanvas.getCanvas().isConnected) {
+    state.trailCanvas.clearCanvas();
+  }
+  startGestureTracking(state);
 };
 
 /**
@@ -229,7 +284,7 @@ const createContextMenuHandler = (
   };
 
   const onContextMenu = (event: MouseEvent): boolean | void => {
-    if (!event.isTrusted || isExtensionDisabled(state)) {
+    if (!event.isTrusted || state.isDisabled) {
       return;
     }
 
@@ -251,22 +306,72 @@ const createContextMenuHandler = (
 
     if (state.nextMenuSkip) {
       event.preventDefault();
+      state.nextMenuSkip = false;
+      void state.sendMessageToBackground({msg: 'nextMenuSkipOff'});
     }
-
-    state.nextMenuSkip = false;
-    void state.sendMessageToBackground({msg: 'nextMenuSkipOff'});
   };
 
   return {clearTimer, onContextMenu};
 };
 
-const registerEventListeners = (
-  state: ContentHandlerState,
-  abortController: AbortController,
-  onContextMenu: (event: MouseEvent) => boolean | void,
-): void => {
-  const {signal} = abortController;
+const syncActiveListeners = (state: ContentHandlerState): void => {
+  const disabled = computeExtensionDisabled(state);
+  state.isDisabled = disabled;
 
+  if (disabled) {
+    state.inputKeyboard.reset();
+    resetActiveGesture(state);
+    if (state.activeAbortController) {
+      state.activeAbortController.abort();
+      state.activeAbortController = null;
+    }
+    return;
+  }
+
+  if (state.activeAbortController) {
+    return;
+  }
+
+  const activeAbortController = new AbortController();
+  const {signal} = activeAbortController;
+  state.activeAbortController = activeAbortController;
+
+  document.addEventListener('keydown', (event: KeyboardEvent): void => {
+    if (event.isTrusted && !event.repeat && event.key === Keyboard.KEY_CTRL) {
+      state.inputKeyboard.setOn(event.key);
+    }
+  }, {passive: true, signal});
+
+  document.addEventListener('keyup', (event: KeyboardEvent): void => {
+    if (event.isTrusted && event.key === Keyboard.KEY_CTRL) {
+      state.inputKeyboard.setOff(event.key);
+    }
+  }, {passive: true, signal});
+
+  document.addEventListener('mousedown', (event: MouseEvent) => {
+    handleMouseDown(state, event);
+  }, {passive: true, signal});
+
+  document.addEventListener('contextmenu', state.onContextMenu, {signal});
+};
+
+const syncOptionsAndListeners = (
+  state: ContentHandlerState,
+  signal: AbortSignal,
+): void => {
+  void state.contentScripts.loadOption()
+    .then(() => {
+      if (!signal.aborted) {
+        syncActiveListeners(state);
+      }
+    })
+    .catch(console.error);
+};
+
+const registerFocusListener = (
+  state: ContentHandlerState,
+  signal: AbortSignal,
+): void => {
   /**
    * ジェスチャ中にキーボードショートカットでタブ切り替えされると、
    * 'mouseup' が取れずに停止してしまうのでフォーカス戻ってきたときにいったんクリアする。
@@ -276,57 +381,53 @@ const registerEventListeners = (
       return;
     }
     state.inputKeyboard.reset();
-    state.inputGesture.clear();
-    void state.contentScripts.loadOption().catch(console.error);
-  }, {signal});
+    resetActiveGesture(state);
+    syncOptionsAndListeners(state, signal);
+  }, {passive: true, signal});
+};
 
-  document.addEventListener('keydown', (event: KeyboardEvent): void => {
-    if (!event.isTrusted) {
-      return;
-    }
-    if (!event.repeat) {
-      state.inputKeyboard.setOn(event.key);
-    }
-  }, {signal});
-
-  document.addEventListener('keyup', (event: KeyboardEvent): void => {
-    if (!event.isTrusted) {
-      return;
-    }
-    state.inputKeyboard.setOff(event.key);
-  }, {signal});
-
-  document.addEventListener('mousedown', (event: MouseEvent) => {
-    handleMouseDown(state, event);
-  }, {signal});
-  document.addEventListener('mousemove', (event: MouseEvent) => {
-    handleMouseMove(state, event);
-  }, {signal});
-  document.addEventListener('mouseup', (event: MouseEvent) => {
-    handleMouseUp(state, event);
-  }, {signal});
-  document.addEventListener('contextmenu', onContextMenu, {signal});
+const createHandlerState = (
+  reloadPage: () => void,
+): { clearTimer: () => void; state: ContentHandlerState } => {
+  const trailCanvas = new TrailCanvas('gestureTrailCanvas', '1000000');
+  const contentScripts = new ContentScripts(trailCanvas);
+  const state = {} as ContentHandlerState;
+  const versionUp = createVersionUpNotifier(reloadPage, () => syncActiveListeners(state));
+  // Cache user agent OS check to avoid re-parsing on every contextmenu event
+  const shouldSuppressEarlyContextMenu = isMacOrLinuxPlatform(window.navigator);
+  const {clearTimer, onContextMenu} = createContextMenuHandler(
+    state,
+    shouldSuppressEarlyContextMenu,
+  );
+  Object.assign(state, {
+    activeAbortController: null,
+    contentScripts,
+    inputGesture: new InputGesture(),
+    inputKeyboard: new Keyboard(),
+    isDisabled: true,
+    isScrollOffsetDirty: false,
+    nextMenuSkip: false,
+    onContextMenu,
+    scrollOffsetX: 0,
+    scrollOffsetY: 0,
+    sendMessageToBackground: createMessageSender(versionUp),
+    startTarget: null,
+    trackingAbortController: null,
+    trailCanvas,
+    versionUp,
+  });
+  return {clearTimer, state};
 };
 
 export const initContentHandler = (
   options: ContentHandlerOptions = {},
 ): ContentHandlerInstance => {
   const reloadPage = options.reloadPage ?? location.reload.bind(location);
-  const versionUp = createVersionUpNotifier(reloadPage);
-  const trailCanvas = new TrailCanvas('gestureTrailCanvas', '1000000');
-  const contentScripts = new ContentScripts(trailCanvas);
-  const state: ContentHandlerState = {
-    contentScripts,
-    inputGesture: new InputGesture(),
-    inputKeyboard: new Keyboard(),
-    nextMenuSkip: false,
-    sendMessageToBackground: createMessageSender(versionUp),
-    startTarget: null,
-    trailCanvas,
-    versionUp,
-  };
+  const baseAbortController = new AbortController();
+  const {clearTimer, state} = createHandlerState(reloadPage);
 
-  void contentScripts.loadOption().catch(console.error);
+  syncOptionsAndListeners(state, baseAbortController.signal);
+  registerFocusListener(state, baseAbortController.signal);
 
   const onStorageChanged = (
     changes: { [key: string]: chrome.storage.StorageChange },
@@ -337,6 +438,7 @@ export const initContentHandler = (
     }
     const nextValue = changes.options.newValue;
     state.contentScripts.applyRawOption(typeof nextValue === 'string' ? nextValue : null);
+    syncActiveListeners(state);
   };
   chrome.storage?.onChanged?.addListener(onStorageChanged);
 
@@ -346,18 +448,12 @@ export const initContentHandler = (
     }
   });
 
-  // Cache user agent OS check to avoid re-parsing on every contextmenu event
-  const shouldSuppressEarlyContextMenu = isMacOrLinuxPlatform(window.navigator);
-  const {clearTimer, onContextMenu} = createContextMenuHandler(
-    state,
-    shouldSuppressEarlyContextMenu,
-  );
-  const abortController = new AbortController();
-  registerEventListeners(state, abortController, onContextMenu);
-
   return {
     dispose: () => {
-      abortController.abort();
+      baseAbortController.abort();
+      state.activeAbortController?.abort();
+      state.activeAbortController = null;
+      resetActiveGesture(state);
       clearTimer();
       chrome.storage?.onChanged?.removeListener(onStorageChanged);
     },

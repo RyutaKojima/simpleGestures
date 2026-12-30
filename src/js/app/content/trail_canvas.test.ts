@@ -149,3 +149,39 @@ describe('TrailCanvas - empty textColor and null 2D context guards', () => {
     expect(() => trailCanvas.drawLine(0, 0, 10, 10)).not.toThrow();
   });
 });
+
+describe('TrailCanvas - lazy context and release', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('should lazily acquire and cache context, apply deferred style, and release memory', () => {
+    const mockContext = createMockContext();
+    const getContextSpy = jest
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(mockContext as CanvasRenderingContext2D);
+    const trailCanvas = new TrailCanvas('lazyCanvas', '100');
+    const canvas = trailCanvas.getCanvas();
+
+    expect(canvas.width).toBe(0);
+    expect(canvas.height).toBe(0);
+
+    trailCanvas.setLineStyle('#00FF00', 4);
+    expect(getContextSpy).not.toHaveBeenCalled();
+
+    trailCanvas.setCanvasSize(640, 480);
+    expect(getContextSpy).toHaveBeenCalledTimes(1);
+    expect(mockContext.strokeStyle).toBe('#00FF00');
+    expect(mockContext.lineWidth).toBe(4);
+
+    trailCanvas.drawLine(0, 0, 10, 10);
+    trailCanvas.clearCanvas();
+    expect(getContextSpy).toHaveBeenCalledTimes(1);
+
+    trailCanvas.releaseCanvas();
+    expect(canvas.width).toBe(0);
+    expect(canvas.height).toBe(0);
+    expect(canvas.style.width).toBe('');
+    expect(canvas.style.height).toBe('');
+  });
+});

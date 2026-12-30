@@ -3,8 +3,12 @@
  */
 class TrailCanvas {
   myCanvas: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D | null = null;
+  private hasLineStyle = false;
   private logicalHeight = 0;
   private logicalWidth = 0;
+  private strokeColor = '';
+  private strokeWidth = 0;
 
   /**
    *
@@ -15,6 +19,8 @@ class TrailCanvas {
   constructor(id: string, zIndex: string, pointerEvents: 'auto' | 'none' = 'none') {
     this.myCanvas = document.createElement('canvas');
     this.myCanvas.id = id;
+    this.myCanvas.width = 0;
+    this.myCanvas.height = 0;
 
     // Style settings.
     Object.assign(this.myCanvas.style, {
@@ -48,7 +54,10 @@ class TrailCanvas {
    * @return {null|CanvasRenderingContext2D}
    */
   getContext2d(): null|CanvasRenderingContext2D {
-    return this.myCanvas.getContext('2d');
+    if (!this.ctx) {
+      this.ctx = this.myCanvas.getContext('2d');
+    }
+    return this.ctx;
   }
 
   /**
@@ -67,25 +76,45 @@ class TrailCanvas {
     this.myCanvas.style.height = `${height}px`;
 
     const ctx = this.getContext2d();
-    if (ctx && typeof ctx.setTransform === 'function') {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (ctx) {
+      if (typeof ctx.setTransform === 'function') {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      if (this.hasLineStyle) {
+        ctx.strokeStyle = this.strokeColor;
+        ctx.lineWidth = this.strokeWidth;
+      }
     }
   }
 
   /**
-   * 描画するラインのスタイルを設定する
+   * バッキングストアを 0x0 にして GPU/RAM メモリを解放する
+   */
+  releaseCanvas(): void {
+    this.logicalWidth = 0;
+    this.logicalHeight = 0;
+    this.myCanvas.width = 0;
+    this.myCanvas.height = 0;
+    this.myCanvas.style.width = '';
+    this.myCanvas.style.height = '';
+  }
+
+  /**
+   * 描画するラインのスタイルを設定する（未生成の 2D コンテキストはここでは生成しない）
    *
    * @param {string} color
    * @param {number} width
    */
   setLineStyle(color: string, width: number): void {
-    const ctx: null|CanvasRenderingContext2D = this.getContext2d();
-    if (!ctx) {
+    this.hasLineStyle = true;
+    this.strokeColor = color;
+    this.strokeWidth = width;
+    if (!this.ctx) {
       return;
     }
 
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
+    this.ctx.strokeStyle = color;
+    this.ctx.lineWidth = width;
   }
 
   /**

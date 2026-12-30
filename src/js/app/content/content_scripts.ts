@@ -69,6 +69,8 @@ class ContentScripts {
   trailCanvas: TrailCanvas;
   option: LibOption;
   latestOptionLoadedAt: number;
+  private lastRenderedActionText: string | null;
+  private lastRenderedCommandKey: string | null;
 
   /**
    * @constructor
@@ -83,6 +85,8 @@ class ContentScripts {
     this.trailCanvas = trailCanvas;
     this.option = new LibOption();
     this.latestOptionLoadedAt = 0;
+    this.lastRenderedActionText = null;
+    this.lastRenderedCommandKey = null;
   }
 
   /**
@@ -105,17 +109,14 @@ class ContentScripts {
   }
 
   /**
-   * Shadow DOM 内（または互換のため document 内）から要素を検索する
-   */
-  private findOverlayElement(id: string): HTMLElement | null {
-    return this.overlayRoot?.getElementById(id) ?? document.getElementById(id);
-  }
-
-  /**
    * 生のストレージ JSON を即時反映してスタイル・HUD を更新する
    */
   applyRawOption(rawStorageData: string | null): void {
-    this.option.setRawStorageData(rawStorageData);
+    this.latestOptionLoadedAt = Date.now();
+    const changed = this.option.setRawStorageData(rawStorageData);
+    if (!changed && this.infoDiv) {
+      return;
+    }
     this.setCanvasStyle();
     this.createInfoDiv();
   }
@@ -132,8 +133,12 @@ class ContentScripts {
     }
 
     this.latestOptionLoadedAt = now;
+    const prevOptions = this.option.optionsInstance;
 
     await this.option.load();
+    if (prevOptions === this.option.optionsInstance && this.infoDiv) {
+      return;
+    }
 
     // reload setting for canvas.
     this.setCanvasStyle();
@@ -145,8 +150,8 @@ class ContentScripts {
    */
   setCanvasStyle(): void {
     this.trailCanvas.setLineStyle(
-        this.option.getColorCode(),
-        this.option.getLineWidth(),
+      this.option.getColorCode(),
+      this.option.getLineWidth(),
     );
   }
 
@@ -183,6 +188,28 @@ class ContentScripts {
     }
     if (!this.infoDiv) {
       this.infoDiv = createDivElement('infoDiv');
+      const textShadow =
+        '0 0 6px rgba(255, 255, 255, 0.9), 0 1px 3px rgba(0, 0, 0, 0.45)';
+      Object.assign(this.infoDiv.style, {
+        alignItems: 'center',
+        background: 'transparent',
+        display: 'flex',
+        flexDirection: 'column',
+        fontFamily: 'Arial',
+        fontSize: '30px',
+        fontWeight: 'bold',
+        justifyContent: 'center',
+        left: '50%',
+        maxWidth: '80vw',
+        padding: '8px 16px',
+        pointerEvents: 'none',
+        position: 'fixed',
+        textAlign: 'center',
+        textShadow,
+        top: '50%',
+        transform: 'translate(-50%, -50%)',
+        zIndex: '1000001',
+      });
       this.infoDiv.appendChild(this.commandDiv);
       this.infoDiv.appendChild(this.actionNameDiv);
     }
@@ -195,29 +222,7 @@ class ContentScripts {
     if (!this.infoDiv) {
       return;
     }
-    const textShadow =
-      '0 0 6px rgba(255, 255, 255, 0.9), 0 1px 3px rgba(0, 0, 0, 0.45)';
-    Object.assign(this.infoDiv.style, {
-      alignItems: 'center',
-      background: 'transparent',
-      color: this.option.getColorCode(),
-      display: 'flex',
-      flexDirection: 'column',
-      fontFamily: 'Arial',
-      fontSize: '30px',
-      fontWeight: 'bold',
-      justifyContent: 'center',
-      left: '50%',
-      maxWidth: '80vw',
-      padding: '8px 16px',
-      pointerEvents: 'none',
-      position: 'fixed',
-      textAlign: 'center',
-      textShadow,
-      top: '50%',
-      transform: 'translate(-50%, -50%)',
-      zIndex: '1000001',
-    });
+    this.infoDiv.style.color = this.option.getColorCode();
   }
 
   /**
@@ -237,19 +242,13 @@ class ContentScripts {
    * @param {LineParameter} lineParam
    */
   drawTrail(lineParam: LineParameter): void {
-    if (!this.option.isTrailOn()) {
-      return;
-    }
-
-    const canvasId: null | string = this.trailCanvas.getCanvasId();
-
-    if (!this.elementExists(canvasId)) {
+    if (!this.option.isTrailOn() || !this.trailCanvas.getCanvas().isConnected) {
       return;
     }
 
     this.trailCanvas.drawLine(
-        lineParam.fromX, lineParam.fromY,
-        lineParam.toX, lineParam.toY,
+      lineParam.fromX, lineParam.fromY,
+      lineParam.toX, lineParam.toY,
     );
   }
 
@@ -262,31 +261,37 @@ class ContentScripts {
       return false;
     }
 
-    return this.findOverlayElement(id) !== null;
+    return (this.overlayRoot?.getElementById(id) ?? document.getElementById(id)) !== null;
   }
 
   /**
-   * コマンド名、アクション名を描画する
+   * コマンド名、アクション名を描画する（前回値と同一なら DOM 更新をスキップ）
    *
    * @param {string} commandName
    * @param {string} actionName
    */
   drawText(commandName: string, actionName: string): void {
-    if (!this.infoDiv || !this.findOverlayElement(this.infoDiv.id)) {
+    if (!this.infoDiv || !this.infoDiv.isConnected) {
       return;
     }
 
-    const divAction = this.actionNameDiv ? this.findOverlayElement(this.actionNameDiv.id) : null;
-    if (divAction) {
-      divAction.textContent = this.option.isActionTextOn() && actionName ? actionName : '';
+    if (this.actionNameDiv) {
+      const nextActionText = this.option.isActionTextOn() && actionName ? actionName : '';
+      if (this.lastRenderedActionText !== nextActionText) {
+        this.actionNameDiv.textContent = nextActionText;
+        this.lastRenderedActionText = nextActionText;
+      }
     }
 
-    const divCommand = this.commandDiv ? this.findOverlayElement(this.commandDiv.id) : null;
-    if (divCommand) {
-      if (this.option.isCommandTextOn()) {
-        renderCommandArrows(divCommand, commandName);
-      } else {
-        divCommand.replaceChildren();
+    if (this.commandDiv) {
+      const nextCommandKey = this.option.isCommandTextOn() ? commandName : '';
+      if (this.lastRenderedCommandKey !== nextCommandKey) {
+        if (nextCommandKey) {
+          renderCommandArrows(this.commandDiv, nextCommandKey);
+        } else {
+          this.commandDiv.replaceChildren();
+        }
+        this.lastRenderedCommandKey = nextCommandKey;
       }
     }
   }
@@ -302,8 +307,8 @@ class ContentScripts {
    * ジェスチャ描画用のキャンバス・情報要素を Open Shadow DOM 内に追加する
    */
   attachDisplay(): void {
-    const shouldAttachTrail =
-      this.option.isTrailOn() && !this.elementExists(this.trailCanvas.getCanvasId());
+    const canvas = this.trailCanvas.getCanvas();
+    const shouldAttachTrail = this.option.isTrailOn() && !canvas.isConnected;
     const shouldAttachInfo = Boolean(
       this.infoDiv &&
       !this.infoDiv.isConnected &&
@@ -319,7 +324,7 @@ class ContentScripts {
     }
 
     if (shouldAttachTrail) {
-      shadowRoot.appendChild(this.trailCanvas.getCanvas());
+      shadowRoot.appendChild(canvas);
       this.trailCanvas.setCanvasSize(window.innerWidth, window.innerHeight);
       this.setCanvasStyle();
     }
@@ -330,22 +335,22 @@ class ContentScripts {
   }
 
   /**
-   * ジェスチャ描画用のキャンバス・情報要素の内容をクリアし DOM から削除する
+   * ジェスチャ描画用のキャンバス・情報要素の内容をクリアし DOM とメモリを解放する
    */
   clearDisplay(): void {
-    const canvasElement = this.findOverlayElement(this.trailCanvas.getCanvasId());
-    if (canvasElement) {
+    const canvasElement = this.trailCanvas.getCanvas();
+    if (canvasElement.isConnected) {
       this.trailCanvas.clearCanvas();
       canvasElement.remove();
+      this.trailCanvas.releaseCanvas();
     }
 
-    if (this.infoDiv) {
-      const infoElement = this.findOverlayElement(this.infoDiv.id);
-      if (infoElement) {
-        this.clearText();
-        infoElement.remove();
-      }
+    if (this.infoDiv?.isConnected) {
+      this.clearText();
+      this.infoDiv.remove();
     }
+    this.lastRenderedActionText = null;
+    this.lastRenderedCommandKey = null;
 
     if (this.overlayHost?.isConnected) {
       this.overlayHost.remove();
