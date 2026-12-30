@@ -165,7 +165,7 @@ describe('ContentScripts - display lifecycle', () => {
     contentScripts.attachDisplay();
     expect(document.getElementById('simpleGesturesOverlayHost')).toBeNull();
     expect(document.getElementById(trailCanvas.getCanvasId())).toBeNull();
-    expect(document.getElementById(contentScripts.infoDiv!.id)).toBeNull();
+    expect(contentScripts.infoDiv).toBeNull();
 
     contentScripts.applyRawOption(
       JSON.stringify({
@@ -180,6 +180,7 @@ describe('ContentScripts - display lifecycle', () => {
     contentScripts.attachDisplay();
     const host = document.getElementById('simpleGesturesOverlayHost');
     expect(host).not.toBeNull();
+    expect(host?.style.contain).toBe('layout style');
     expect(host?.shadowRoot?.mode).toBe('open');
     expect(document.getElementById(trailCanvas.getCanvasId())).toBeNull();
     expect(document.getElementById(contentScripts.infoDiv!.id)).toBeNull();
@@ -225,26 +226,41 @@ describe('ContentScripts - option update skip and HUD diff reuse', () => {
     expect(contentScripts.actionNameDiv!.textContent).toBe('Right');
   });
 
-  it('should skip redundant style updates when applyRawOption or loadOption is unchanged',
+  it('should defer infoDiv creation and skip redundant updates when unchanged',
     async () => {
       const {contentScripts} = createContentScripts();
       const setStyleSpy = jest.spyOn(contentScripts, 'setCanvasStyle');
-      const createInfoSpy = jest.spyOn(contentScripts, 'createInfoDiv');
+      const setInfoStyleSpy = jest.spyOn(contentScripts, 'setStyleForInfoDiv');
       const raw = JSON.stringify({color_code: '#112233'});
 
       contentScripts.applyRawOption(raw);
       expect(setStyleSpy).toHaveBeenCalledTimes(1);
-      expect(createInfoSpy).toHaveBeenCalledTimes(1);
+      expect(contentScripts.infoDiv).toBeNull();
+      expect(setInfoStyleSpy).not.toHaveBeenCalled();
 
+      contentScripts.createInfoDiv();
+      setInfoStyleSpy.mockClear();
       contentScripts.applyRawOption(raw);
       expect(setStyleSpy).toHaveBeenCalledTimes(1);
-      expect(createInfoSpy).toHaveBeenCalledTimes(1);
+      expect(setInfoStyleSpy).not.toHaveBeenCalled();
+
+      contentScripts.applyRawOption(JSON.stringify({color_code: '#445566'}));
+      expect(setStyleSpy).toHaveBeenCalledTimes(2);
+      expect(setInfoStyleSpy).toHaveBeenCalledTimes(1);
 
       jest.spyOn(contentScripts.option, 'load').mockResolvedValue();
       const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 2000);
       await contentScripts.loadOption();
-      expect(setStyleSpy).toHaveBeenCalledTimes(1);
-      expect(createInfoSpy).toHaveBeenCalledTimes(1);
+      expect(setStyleSpy).toHaveBeenCalledTimes(2);
+      expect(setInfoStyleSpy).toHaveBeenCalledTimes(1);
+
+      jest.spyOn(contentScripts.option, 'load').mockImplementation(async () => {
+        contentScripts.option.setRawStorageData(JSON.stringify({color_code: '#778899'}));
+      });
+      nowSpy.mockReturnValue(Date.now() + 4000);
+      await contentScripts.loadOption();
+      expect(setStyleSpy).toHaveBeenCalledTimes(3);
+      expect(setInfoStyleSpy).toHaveBeenCalledTimes(2);
       nowSpy.mockRestore();
     });
 });

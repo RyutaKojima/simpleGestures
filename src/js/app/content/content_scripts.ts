@@ -98,6 +98,7 @@ class ContentScripts {
       this.overlayHost.id = OVERLAY_HOST_ID;
       Object.assign(this.overlayHost.style, {
         all: 'initial',
+        contain: 'layout style',
         inset: '0px',
         pointerEvents: 'none',
         position: 'fixed',
@@ -114,11 +115,13 @@ class ContentScripts {
   applyRawOption(rawStorageData: string | null): void {
     this.latestOptionLoadedAt = Date.now();
     const changed = this.option.setRawStorageData(rawStorageData);
-    if (!changed && this.infoDiv) {
+    if (!changed) {
       return;
     }
     this.setCanvasStyle();
-    this.createInfoDiv();
+    if (this.infoDiv) {
+      this.setStyleForInfoDiv();
+    }
   }
 
   /**
@@ -136,13 +139,15 @@ class ContentScripts {
     const prevOptions = this.option.optionsInstance;
 
     await this.option.load();
-    if (prevOptions === this.option.optionsInstance && this.infoDiv) {
+    if (prevOptions === this.option.optionsInstance) {
       return;
     }
 
     // reload setting for canvas.
     this.setCanvasStyle();
-    this.createInfoDiv();
+    if (this.infoDiv) {
+      this.setStyleForInfoDiv();
+    }
   }
 
   /**
@@ -237,19 +242,23 @@ class ContentScripts {
   }
 
   /**
+   * ラインを描画する（座標を直接受け取り一時オブジェクト生成を回避）
+   */
+  drawTrailSegment(fromX: number, fromY: number, toX: number, toY: number): void {
+    if (!this.option.isTrailOn() || !this.trailCanvas.isConnected()) {
+      return;
+    }
+
+    this.trailCanvas.drawLine(fromX, fromY, toX, toY);
+  }
+
+  /**
    * ラインを描画する
    *
    * @param {LineParameter} lineParam
    */
   drawTrail(lineParam: LineParameter): void {
-    if (!this.option.isTrailOn() || !this.trailCanvas.getCanvas().isConnected) {
-      return;
-    }
-
-    this.trailCanvas.drawLine(
-      lineParam.fromX, lineParam.fromY,
-      lineParam.toX, lineParam.toY,
-    );
+    this.drawTrailSegment(lineParam.fromX, lineParam.fromY, lineParam.toX, lineParam.toY);
   }
 
   /**
@@ -304,16 +313,13 @@ class ContentScripts {
   }
 
   /**
-   * ジェスチャ描画用のキャンバス・情報要素を Open Shadow DOM 内に追加する
+   * ジェスチャ描画用のキャンバス・情報要素を Open Shadow DOM 内に遅延生成して追加する
    */
   attachDisplay(): void {
-    const canvas = this.trailCanvas.getCanvas();
-    const shouldAttachTrail = this.option.isTrailOn() && !canvas.isConnected;
-    const shouldAttachInfo = Boolean(
-      this.infoDiv &&
-      !this.infoDiv.isConnected &&
-      (this.option.isActionTextOn() || this.option.isCommandTextOn()),
-    );
+    const shouldAttachTrail = this.option.isTrailOn() && !this.trailCanvas.isConnected();
+    const shouldAttachInfo =
+      (this.option.isActionTextOn() || this.option.isCommandTextOn())
+      && !this.infoDiv?.isConnected;
     if (!shouldAttachTrail && !shouldAttachInfo) {
       return;
     }
@@ -324,13 +330,17 @@ class ContentScripts {
     }
 
     if (shouldAttachTrail) {
-      shadowRoot.appendChild(canvas);
+      const canvas = this.trailCanvas.getCanvas();
       this.trailCanvas.setCanvasSize(window.innerWidth, window.innerHeight);
       this.setCanvasStyle();
+      shadowRoot.appendChild(canvas);
     }
 
-    if (shouldAttachInfo && this.infoDiv) {
-      shadowRoot.appendChild(this.infoDiv);
+    if (shouldAttachInfo) {
+      if (!this.infoDiv) {
+        this.createInfoDiv();
+      }
+      shadowRoot.appendChild(this.infoDiv!);
     }
   }
 
@@ -338,10 +348,9 @@ class ContentScripts {
    * ジェスチャ描画用のキャンバス・情報要素の内容をクリアし DOM とメモリを解放する
    */
   clearDisplay(): void {
-    const canvasElement = this.trailCanvas.getCanvas();
-    if (canvasElement.isConnected) {
+    if (this.trailCanvas.isConnected()) {
       this.trailCanvas.clearCanvas();
-      canvasElement.remove();
+      this.trailCanvas.getCanvas().remove();
       this.trailCanvas.releaseCanvas();
     }
 

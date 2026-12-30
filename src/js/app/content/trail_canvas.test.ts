@@ -184,4 +184,22 @@ describe('TrailCanvas - lazy context and release', () => {
     expect(canvas.style.width).toBe('');
     expect(canvas.style.height).toBe('');
   });
+
+  it('should not create a canvas DOM element until accessed', () => {
+    const createElementSpy = jest.spyOn(document, 'createElement');
+    const trailCanvas = new TrailCanvas('uncreatedCanvas', '100');
+
+    expect(trailCanvas.getCanvasId()).toBe('uncreatedCanvas');
+    expect(trailCanvas.isConnected()).toBe(false);
+    trailCanvas.setLineStyle('#0000FF', 2);
+    trailCanvas.clearCanvas();
+    trailCanvas.releaseCanvas();
+    expect(createElementSpy).not.toHaveBeenCalled();
+
+    const canvas = trailCanvas.getCanvas();
+    expect(createElementSpy).toHaveBeenCalledTimes(1);
+    expect(canvas.id).toBe('uncreatedCanvas');
+    expect(canvas.width).toBe(0);
+    expect(canvas.height).toBe(0);
+  });
 });
