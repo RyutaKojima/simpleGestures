@@ -116,8 +116,7 @@ export const initPopup = async (): Promise<PopupController> => {
   const option = new LibOption();
   const {signal} = abortController;
 
-  await option.load();
-  const hostname = await getCurrentTabHostname();
+  const [, hostname] = await Promise.all([option.load(), getCurrentTabHostname()]);
 
   onReady(() => {
     reflectLanguage(option.getLanguage());
