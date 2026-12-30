@@ -42,6 +42,8 @@ describe('Command', () => {
     expect(Command.isValidCommand('')).toBe(true);
     expect(Command.isValidCommand('RDLU')).toBe(true);
     expect(Command.isValidCommand('DR')).toBe(true);
+    expect(Command.isValidCommand('RD'.repeat(7))).toBe(true);
+    expect(Command.isValidCommand(`${'RD'.repeat(7)}R`)).toBe(false);
     expect(Command.isValidCommand('r')).toBe(false);
     expect(Command.isValidCommand('RDX')).toBe(false);
     expect(Command.isValidCommand('R D')).toBe(false);

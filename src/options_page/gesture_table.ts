@@ -139,6 +139,7 @@ const handleGestureChange = (
 
   if (!Command.isValidCommand(inputGestureForm)) {
     setGestureInputComponent(inputElement, prevValue);
+    setElementDisplay(inputElement, 'none');
     return;
   }
 
@@ -149,17 +150,20 @@ const handleGestureChange = (
     const message = lang.confirmGestureReplace[currentLanguage].replace('{action}', gestureLabel);
     if (!window.confirm(message)) {
       setGestureInputComponent(inputElement, prevValue);
+      setElementDisplay(inputElement, 'none');
       return;
     }
 
     const registeredInput = document.getElementById(registeredAction) as HTMLInputElement | null;
     if (registeredInput) {
       setGestureInputComponent(registeredInput, '');
+      registeredInput.dataset.prevValue = '';
     }
     option.setParam(registeredAction, '');
   }
 
   setGestureInputComponent(inputElement, inputGestureForm);
+  inputElement.dataset.prevValue = inputGestureForm;
   setElementDisplay(inputElement, 'none');
 
   option.setParam(targetActionName, inputGestureForm);
@@ -173,7 +177,7 @@ const openCanvasForInput = (
 ): void => {
   const {canvasInput, onSave, option} = params;
   canvasInput.open(inputElement, (gestureText) => {
-    setGestureInputComponent(inputElement, gestureText);
+    inputElement.value = gestureText;
     handleGestureChange(option, onSave, inputElement);
   });
 };

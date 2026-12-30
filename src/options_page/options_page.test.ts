@@ -629,7 +629,8 @@ describe('options_page conflict handling and reset all', () => {
 
       pinInput.value = 'INVALID';
       pinInput.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
-      expect(pinInput.value).toBe('');
+      expect(pinInput.value).toBe('R');
+      expect(pinInput.style.display).toBe('none');
     });
 
   it('should reset all options only on trusted confirmed click', async () => {
@@ -710,4 +711,55 @@ describe('options_page gesture canvas visibility', () => {
     expect(ctx.fillStyle).toBe('#1E293B');
     expect(ctx.fillText).toHaveBeenCalled();
   });
+});
+
+describe('options_page gesture UI revert on overflow and cancel', () => {
+  afterEach(cleanupOptionsPage);
+
+  it('reverts input visibility, value, and chip when drawn gesture exceeds max length',
+    async () => {
+      const env = await setupOptionsPage();
+      const input = document.getElementById('gesture_new_tab') as HTMLInputElement;
+      const view = input.parentElement?.querySelector('.views-gesture') as HTMLElement;
+      expect(input.value).toBe('D');
+      expect(input.style.display).toBe('none');
+
+      view.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
+      const canvas = document.getElementById('gestureOptionCanvas') as HTMLCanvasElement;
+      expect(input.style.display).toBe('');
+
+      canvas.dispatchEvent(createTrustedMouseEvent('mousedown', {bubbles: true, buttons: 1}));
+      for (let i = 1; i <= 15; i += 1) {
+        const move = createTrustedMouseEvent('mousemove', {bubbles: true, buttons: 1});
+        Object.defineProperty(move, 'pageX', {value: i % 2 === 1 ? 100 : 0});
+        Object.defineProperty(move, 'pageY', {value: i * 10});
+        canvas.dispatchEvent(move);
+      }
+      canvas.dispatchEvent(createTrustedMouseEvent('mouseup', {bubbles: true}));
+      await flushPromises();
+
+      expect(document.getElementById('gestureOptionCanvas')).toBeNull();
+      expect(input.style.display).toBe('none');
+      expect(input.value).toBe('D');
+      expect(view.classList.contains('is-assigned')).toBe(true);
+      expect(view.querySelectorAll('svg')).toHaveLength(1);
+      expect(env.mockLocalSet).not.toHaveBeenCalled();
+    });
+
+  it('hides input and reverts value when duplicate gesture confirmation is canceled',
+    async () => {
+      await setupOptionsPage();
+      jest.spyOn(window, 'confirm').mockReturnValue(false);
+      const pinInput = document.getElementById('gesture_pin_tab') as HTMLInputElement;
+      const view = pinInput.parentElement?.querySelector('.views-gesture') as HTMLElement;
+
+      view.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
+      expect(pinInput.style.display).toBe('');
+      pinInput.value = 'R';
+      pinInput.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+
+      expect(pinInput.style.display).toBe('none');
+      expect(pinInput.value).toBe('');
+      expect(view.classList.contains('is-assigned')).toBe(false);
+    });
 });
