@@ -12,14 +12,16 @@ class Mouse {
    */
   static getHref(mouseevent: MouseEvent): null | string {
     const target = mouseevent.target as (Element & { href?: unknown }) | null;
-    const parentLinkElement =
-      target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!target) {
+      return null;
+    }
 
-    let rawHref: unknown = null;
-    if (target && target.href) {
-      rawHref = target.href;
-    } else if (parentLinkElement && parentLinkElement.href) {
-      rawHref = parentLinkElement.href;
+    let rawHref: unknown = target.href || null;
+    if (!rawHref && typeof target.closest === 'function') {
+      rawHref = target.closest('a')?.href || null;
+    }
+    if (!rawHref) {
+      return null;
     }
 
     const baseUrl =

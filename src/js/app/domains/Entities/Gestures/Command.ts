@@ -7,11 +7,14 @@ const COMMAND_DISPLAY_MAP: Readonly<Record<GestureDirection, string>> = {
   U: '↑',
 };
 
+const OVERFLOW_COMMAND = '-'.repeat(14);
+
 /**
- *
+ * 入力中のジェスチャコマンド列を管理する
  */
 export default class Command {
   private gestureCommands = '';
+  private gestureDisplay = '';
 
   /**
      * @return {number}
@@ -32,6 +35,7 @@ export default class Command {
      */
   public clear(): this {
     this.gestureCommands = '';
+    this.gestureDisplay = '';
 
     return this;
   }
@@ -47,8 +51,10 @@ export default class Command {
 
     if (this.gestureCommands.length < Command.COMMAND_MAX_LENGTH) {
       this.gestureCommands += newCommand;
+      this.gestureDisplay += COMMAND_DISPLAY_MAP[newCommand];
     } else {
-      this.gestureCommands = '-'.repeat(Command.COMMAND_MAX_LENGTH);
+      this.gestureCommands = OVERFLOW_COMMAND;
+      this.gestureDisplay = OVERFLOW_COMMAND;
     }
 
     return this;
@@ -76,7 +82,7 @@ export default class Command {
      * @return {string}
      */
   public get displayString(): string {
-    return Command.replaceCommandToDisplay(this.rawString);
+    return this.gestureDisplay;
   }
 
   /**
