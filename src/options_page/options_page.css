@@ -515,10 +515,14 @@ body {
 }
 
 .toggle-input {
-  height: 0;
+  cursor: pointer;
+  height: 100%;
+  inset: 0;
+  margin: 0;
   opacity: 0;
   position: absolute;
-  width: 0;
+  width: 100%;
+  z-index: 1;
 }
 
 .toggle-track {
@@ -573,10 +577,14 @@ body {
 }
 
 .segment-option input {
-  height: 0;
+  cursor: pointer;
+  height: 100%;
+  inset: 0;
+  margin: 0;
   opacity: 0;
   position: absolute;
-  width: 0;
+  width: 100%;
+  z-index: 1;
 }
 
 .segment-label {
