@@ -33,9 +33,9 @@
     --bg-surface: #181b22;
     --bg-subtle: #232732;
     --bg-hover: #1f232d;
-    --bg-chip-assigned: rgb(59 130 246 / 16%);
-    --border-color: #2a303d;
-    --border-strong: #3a4254;
+    --bg-chip-assigned: rgb(96 165 250 / 18%);
+    --border-color: #363f52;
+    --border-strong: #4d5870;
     --text-primary: #f1f4f9;
     --text-secondary: #a2acc0;
     --text-muted: #828ca3;
@@ -757,6 +757,12 @@ body {
 
 .is-hidden {
   display: none;
+}
+
+canvas[id="gestureOptionCanvas"] {
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 45%);
 }
 
 @media (width <= 640px) {

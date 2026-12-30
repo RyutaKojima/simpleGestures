@@ -691,3 +691,23 @@ describe('options_page defensive DOM guards', () => {
       expect(env.getSavedOptions().gesture_pin_tab).toBe('R');
     });
 });
+
+describe('options_page gesture canvas visibility', () => {
+  afterEach(cleanupOptionsPage);
+
+  it('uses high-contrast stroke and slate backdrop when opening canvas', async () => {
+    await setupOptionsPage();
+    const input = document.getElementById('gesture_pin_tab') as HTMLInputElement;
+    const view = input.parentElement?.querySelector('.views-gesture') as HTMLElement;
+    view.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
+
+    const canvas = document.getElementById('gestureOptionCanvas') as HTMLCanvasElement;
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    expect(ctx.strokeStyle).toBe('#60A5FA');
+    expect(ctx.lineWidth).toBe(3);
+    expect(ctx.lineCap).toBe('round');
+    expect(ctx.lineJoin).toBe('round');
+    expect(ctx.fillStyle).toBe('#1E293B');
+    expect(ctx.fillText).toHaveBeenCalled();
+  });
+});
