@@ -53,3 +53,18 @@ describe('renderCommandArrows', () => {
     expect(container.childNodes).toHaveLength(0);
   });
 });
+
+describe('renderCommandArrows - template cache', () => {
+  it('clones independent SVG elements from cache across repeated renders', () => {
+    const firstContainer = document.createElement('div');
+    const secondContainer = document.createElement('div');
+    renderCommandArrows(firstContainer, 'RR');
+    renderCommandArrows(secondContainer, 'R');
+
+    const firstSvgs = firstContainer.querySelectorAll('svg');
+    const secondSvg = secondContainer.querySelector('svg');
+    expect(firstSvgs).toHaveLength(2);
+    expect(firstSvgs[0]).not.toBe(firstSvgs[1]);
+    expect(firstSvgs[0]).not.toBe(secondSvg);
+  });
+});

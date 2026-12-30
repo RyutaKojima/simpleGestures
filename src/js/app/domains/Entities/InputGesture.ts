@@ -1,11 +1,10 @@
-import {toGestureId} from '../../gestures';
-import lang from '../../lang';
+import {GESTURE_LABEL_MAP, GestureId, toGestureId} from '../../gestures';
 import LibOption from '../../lib_option';
-import MousePoint from '../ValueObjects/MousePoint';
+import MousePoint, {getDirectionFromDelta} from '../ValueObjects/MousePoint';
 import Command from './Gestures/Command';
 
 /**
- *
+ * 入力中のマウスジェスチャ状態とコマンド判定を管理する
  */
 export default class InputGesture {
   public isUpdateLine = false;
@@ -41,7 +40,7 @@ export default class InputGesture {
     this.linkUrl = null;
     this.latestConfirmedPoint = null;
     this.trackingPoints = [];
-    this.gestureCommands = new Command();
+    this.gestureCommands.clear();
     this.gestureActionCode = null;
   }
 
@@ -52,6 +51,36 @@ export default class InputGesture {
      */
   public setLinkUrl(linkUrl: string | null): this {
     this.linkUrl = linkUrl;
+
+    return this;
+  }
+
+  /**
+     * 座標を追加する（閾値未満の移動時は MousePoint を生成しない）
+     */
+  public addCoordinates(
+    x: number,
+    y: number,
+    minDistance: number = InputGesture.GESTURE_START_DISTANCE,
+  ): this {
+    this.isUpdateLine = false;
+
+    if (this.latestConfirmedPoint === null) {
+      const point = new MousePoint(x, y);
+      this.latestConfirmedPoint = point;
+      this.trackingPoints = [point];
+      return this;
+    }
+
+    const dx = x - this.latestConfirmedPoint.x;
+    const dy = y - this.latestConfirmedPoint.y;
+    if (dx * dx + dy * dy > minDistance * minDistance) {
+      const point = new MousePoint(x, y);
+      this.isUpdateLine = true;
+      this.latestConfirmedPoint = point;
+      this.trackingPoints.push(point);
+      this.gestureCommands.add(getDirectionFromDelta(dx, dy));
+    }
 
     return this;
   }
@@ -74,15 +103,13 @@ export default class InputGesture {
       return this;
     }
 
-    const distance = this.latestConfirmedPoint.euclideanDistance(point);
-    if (distance > minDistance) {
-      const newCommand = this.latestConfirmedPoint.direction(point);
-
+    const dx = point.x - this.latestConfirmedPoint.x;
+    const dy = point.y - this.latestConfirmedPoint.y;
+    if (dx * dx + dy * dy > minDistance * minDistance) {
       this.isUpdateLine = true;
       this.latestConfirmedPoint = point;
       this.trackingPoints.push(point);
-
-      this.gestureCommands.add(newCommand);
+      this.gestureCommands.add(getDirectionFromDelta(dx, dy));
     }
 
     return this;
@@ -127,6 +154,10 @@ export default class InputGesture {
     if (!this.gestureActionCode) {
       return '';
     }
-    return lang.gesture[toGestureId(this.gestureActionCode)]?.[option.getLanguage()] ?? '';
+    const gestureId = toGestureId(this.gestureActionCode);
+    if (!Object.prototype.hasOwnProperty.call(GESTURE_LABEL_MAP, gestureId)) {
+      return '';
+    }
+    return GESTURE_LABEL_MAP[gestureId as GestureId][option.getLanguage()];
   }
 }

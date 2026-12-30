@@ -207,4 +207,25 @@ describe('LibOption - gestureHash synchronization', () => {
     libOption.setParam('gesture_close_tab', '');
     expect(libOption.getGestureActionName('DL')).toBeNull();
   });
+
+  it('should skip re-parsing identical data and invalidate cache on setParam', async () => {
+    setupStorageMock({});
+    const libOption = new LibOption();
+    const raw = JSON.stringify({language: 'English', line_width: 5});
+
+    expect(libOption.setRawStorageData(raw)).toBe(true);
+    const firstInstance = libOption.optionsInstance;
+    expect(libOption.setRawStorageData(raw)).toBe(false);
+    expect(libOption.optionsInstance).toBe(firstInstance);
+
+    libOption.setParam('line_width', 10);
+    expect(libOption.storageData).toBeNull();
+    expect(libOption.setRawStorageData(raw)).toBe(true);
+    expect(libOption.getLineWidth()).toBe(5);
+
+    libOption.setParam('line_width', 12);
+    await libOption.save();
+    expect(libOption.storageData).toBe(libOption.optionsInstance?.toJson());
+    expect(libOption.setRawStorageData(libOption.storageData)).toBe(false);
+  });
 });

@@ -1,7 +1,26 @@
 import {GestureDirection} from '../../types/common';
 
 /**
- *
+ * 差分ベクトルから方向を判定する（Math.atan2 の 4 象限・境界判定と同値）。
+ */
+export const getDirectionFromDelta = (dx: number, dy: number): GestureDirection => {
+  if (dx === 0 && dy === 0) {
+    return 'R';
+  }
+  if (dy >= -dx && dy < dx) {
+    return 'R';
+  }
+  if (dy >= dx && dy > -dx) {
+    return 'D';
+  }
+  if (dy <= dx && dy < -dx) {
+    return 'U';
+  }
+  return 'L';
+};
+
+/**
+ * マウス座標を表す値オブジェクト
  */
 export default class MousePoint {
   public readonly x: number;
@@ -18,15 +37,25 @@ export default class MousePoint {
   }
 
   /**
+     * 二点間の距離の二乗を返す（閾値比較で Math.sqrt を回避する用途向け）
+     *
+     * @param {MousePoint} newPoint
+     * @return {number}
+     */
+  public squaredDistance(newPoint: MousePoint): number {
+    // Avoid Math.pow for squared difference calculation on hot mousemove path
+    const dx = newPoint.x - this.x;
+    const dy = newPoint.y - this.y;
+    return dx * dx + dy * dy;
+  }
+
+  /**
      *
      * @param {MousePoint} newPoint
      * @return {number}
      */
   public euclideanDistance(newPoint: MousePoint): number {
-    // Avoid Math.pow for squared difference calculation on hot mousemove path
-    const dx = newPoint.x - this.x;
-    const dy = newPoint.y - this.y;
-    return Math.sqrt(dx * dx + dy * dy);
+    return Math.sqrt(this.squaredDistance(newPoint));
   }
 
   /**
@@ -35,18 +64,6 @@ export default class MousePoint {
      * @return {GestureDirection}
      */
   public direction(newPoint: MousePoint): GestureDirection {
-    const radian: number = Math.atan2(newPoint.y - this.y, newPoint.x - this.x);
-    const rotation = radian * 180 / Math.PI;
-
-    if (rotation >= -45.0 && rotation < 45.0) {
-      return 'R';
-    }
-    if (rotation >= 45.0 && rotation < 135.0) {
-      return 'D';
-    }
-    if (rotation >= -135.0 && rotation < -45.0) {
-      return 'U';
-    }
-    return 'L';
+    return getDirectionFromDelta(newPoint.x - this.x, newPoint.y - this.y);
   }
 }
