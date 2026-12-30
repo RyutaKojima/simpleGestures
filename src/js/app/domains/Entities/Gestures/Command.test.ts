@@ -24,6 +24,7 @@ describe('Command', () => {
       command.add(i % 2 === 0 ? 'R' : 'D');
     }
     expect(command.rawString).toBe('--------------');
+    expect(command.displayString).toBe('--------------');
   });
 
   it('should convert raw string to display arrows', () => {
@@ -32,6 +33,8 @@ describe('Command', () => {
     command.add('L');
     command.add('R');
     expect(command.displayString).toBe('↑↓←→');
+    command.clear();
+    expect(command.displayString).toBe('');
     expect(Command.replaceCommandToDisplay('')).toBe('');
   });
 

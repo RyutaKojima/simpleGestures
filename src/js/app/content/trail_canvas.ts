@@ -2,13 +2,16 @@
  * TrailCanvas
  */
 class TrailCanvas {
-  myCanvas: HTMLCanvasElement;
+  private canvasEl: HTMLCanvasElement | null = null;
+  private readonly canvasId: string;
   private ctx: CanvasRenderingContext2D | null = null;
   private hasLineStyle = false;
   private logicalHeight = 0;
   private logicalWidth = 0;
+  private readonly pointerEvents: 'auto' | 'none';
   private strokeColor = '';
   private strokeWidth = 0;
+  private readonly zIndex: string;
 
   /**
    *
@@ -17,37 +20,49 @@ class TrailCanvas {
    * @param {'auto' | 'none'} pointerEvents
    */
   constructor(id: string, zIndex: string, pointerEvents: 'auto' | 'none' = 'none') {
-    this.myCanvas = document.createElement('canvas');
-    this.myCanvas.id = id;
-    this.myCanvas.width = 0;
-    this.myCanvas.height = 0;
-
-    // Style settings.
-    Object.assign(this.myCanvas.style, {
-      bottom: '0px',
-      left: '0px',
-      margin: 'auto',
-      overflow: 'visible',
-      pointerEvents,
-      position: 'fixed',
-      right: '0px',
-      top: '0px',
-      zIndex,
-    });
+    this.canvasId = id;
+    this.zIndex = zIndex;
+    this.pointerEvents = pointerEvents;
   }
 
   /**
    * @return {HTMLCanvasElement}
    */
   getCanvas(): HTMLCanvasElement {
-    return this.myCanvas;
+    if (!this.canvasEl) {
+      const canvas = document.createElement('canvas');
+      canvas.id = this.canvasId;
+      canvas.width = 0;
+      canvas.height = 0;
+      Object.assign(canvas.style, {
+        bottom: '0px',
+        left: '0px',
+        margin: 'auto',
+        overflow: 'visible',
+        pointerEvents: this.pointerEvents,
+        position: 'fixed',
+        right: '0px',
+        top: '0px',
+        zIndex: this.zIndex,
+      });
+      this.canvasEl = canvas;
+    }
+    return this.canvasEl;
   }
 
   /**
    * @return {string}
    */
   getCanvasId(): string {
-    return this.myCanvas.id;
+    return this.canvasId;
+  }
+
+  /**
+   * DOM 生成を伴わずに接続状態を返す
+   * @return {boolean}
+   */
+  isConnected(): boolean {
+    return Boolean(this.canvasEl?.isConnected);
   }
 
   /**
@@ -55,7 +70,7 @@ class TrailCanvas {
    */
   getContext2d(): null|CanvasRenderingContext2D {
     if (!this.ctx) {
-      this.ctx = this.myCanvas.getContext('2d');
+      this.ctx = this.getCanvas().getContext('2d');
     }
     return this.ctx;
   }
@@ -67,13 +82,14 @@ class TrailCanvas {
    * @param {number} height
    */
   setCanvasSize(width: number, height: number): void {
+    const canvas = this.getCanvas();
     const dpr = Math.max(window.devicePixelRatio || 1, 1);
     this.logicalWidth = width;
     this.logicalHeight = height;
-    this.myCanvas.width = Math.round(width * dpr);
-    this.myCanvas.height = Math.round(height * dpr);
-    this.myCanvas.style.width = `${width}px`;
-    this.myCanvas.style.height = `${height}px`;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
 
     const ctx = this.getContext2d();
     if (ctx) {
@@ -91,12 +107,15 @@ class TrailCanvas {
    * バッキングストアを 0x0 にして GPU/RAM メモリを解放する
    */
   releaseCanvas(): void {
+    if (!this.canvasEl) {
+      return;
+    }
     this.logicalWidth = 0;
     this.logicalHeight = 0;
-    this.myCanvas.width = 0;
-    this.myCanvas.height = 0;
-    this.myCanvas.style.width = '';
-    this.myCanvas.style.height = '';
+    this.canvasEl.width = 0;
+    this.canvasEl.height = 0;
+    this.canvasEl.style.width = '';
+    this.canvasEl.style.height = '';
   }
 
   /**
@@ -121,13 +140,16 @@ class TrailCanvas {
    * キャンバスをクリア
    */
   clearCanvas(): void {
+    if (!this.canvasEl) {
+      return;
+    }
     const ctx: null|CanvasRenderingContext2D = this.getContext2d();
     if (!ctx) {
       return;
     }
 
-    const width = this.logicalWidth || this.myCanvas.width;
-    const height = this.logicalHeight || this.myCanvas.height;
+    const width = this.logicalWidth || this.canvasEl.width;
+    const height = this.logicalHeight || this.canvasEl.height;
     ctx.clearRect(0, 0, width, height);
   }
 

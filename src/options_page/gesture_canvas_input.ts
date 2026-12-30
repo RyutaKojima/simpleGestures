@@ -107,9 +107,8 @@ export const createGestureCanvasInput = (option: LibOption): GestureCanvasInput 
   };
 
   const close = (): void => {
-    const drawCanvas = canvas.getCanvas();
-    if (drawCanvas.isConnected) {
-      drawCanvas.remove();
+    if (canvas.isConnected()) {
+      canvas.getCanvas().remove();
       canvas.releaseCanvas();
     }
     abortEvents();

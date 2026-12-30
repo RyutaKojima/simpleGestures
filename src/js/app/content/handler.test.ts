@@ -842,3 +842,47 @@ describe('content_handler - dispose before async option load', () => {
     expect(dispatchContextmenu().defaultPrevented).toBe(false);
   });
 });
+
+describe('content_handler - idle DOM and nextMenuSkip IPC elimination', () => {
+  afterEach(cleanupHandler);
+
+  it.each([
+    {platform: 'Linux', userAgent: LINUX_UA},
+    {platform: 'macOS', userAgent: MAC_UA},
+  ])('never sends nextMenuSkip messages on $platform', async ({platform, userAgent}) => {
+    const {sendMessage} = await setupHandler({userAgent, userAgentDataPlatform: platform});
+    const link = document.getElementById('testLink')!;
+
+    expect(sendMessage).not.toHaveBeenCalled();
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchContextmenu();
+    dispatchMouse('mousemove', 200, 100);
+    dispatchMouse('mouseup', 200, 100);
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('skips nextMenuSkipGet when disabled or excluded and creates no idle DOM nodes', async () => {
+    const createElementSpy = jest.spyOn(document, 'createElement');
+    const disabled = await setupHandler({
+      options: {enabled: false},
+      userAgent: WINDOWS_UA,
+    });
+    expect(disabled.sendMessage).not.toHaveBeenCalled();
+    expect(createElementSpy).not.toHaveBeenCalled();
+
+    const excluded = await setupHandler({
+      options: {disabled_domains: ['localhost'], enabled: true},
+      userAgent: WINDOWS_UA,
+    });
+    expect(excluded.sendMessage).not.toHaveBeenCalled();
+    expect(createElementSpy).not.toHaveBeenCalled();
+
+    await setupHandler({userAgent: WINDOWS_UA});
+    window.dispatchEvent(markTrusted(new FocusEvent('focus', {bubbles: true})));
+    dispatchMouse('mousedown', 100, 100);
+    dispatchMouse('mouseup', 100, 100);
+    dispatchContextmenu();
+    await flushAsync();
+    expect(createElementSpy).not.toHaveBeenCalled();
+  });
+});

@@ -62,4 +62,15 @@ describe('Mouse - getHref non-Element guards', () => {
     expect(Mouse.getHref({ target: null } as unknown as MouseEvent)).toBeNull();
     expect(Mouse.getHref({ target: {} } as unknown as MouseEvent)).toBeNull();
   });
+
+  it('skips closest("a") traversal when target already has href', () => {
+    const closestSpy = jest.fn();
+    const target = {
+      closest: closestSpy,
+      href: 'https://example.com/direct',
+    } as unknown as Element;
+
+    expect(Mouse.getHref({ target } as unknown as MouseEvent)).toBe('https://example.com/direct');
+    expect(closestSpy).not.toHaveBeenCalled();
+  });
 });

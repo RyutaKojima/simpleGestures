@@ -4,7 +4,7 @@ import Keyboard from '../keyboard';
 import Mouse from '../mouse';
 import {isMacOrLinuxPlatform} from '../platform';
 import {BackgroundResponse} from '../types/backgroundResponse';
-import {LineParameter, SendMessageParameter} from '../types/common';
+import {SendMessageParameter} from '../types/common';
 import ContentScripts from './content_scripts';
 import TrailCanvas from './trail_canvas';
 
@@ -25,15 +25,21 @@ interface VersionUpNotifier {
 interface ContentHandlerState {
   activeAbortController: AbortController | null;
   contentScripts: ContentScripts;
+  hasSyncedNextMenuSkip: boolean;
   inputGesture: InputGesture;
   inputKeyboard: Keyboard;
   isDisabled: boolean;
+  isDisplayAttached: boolean;
   isScrollOffsetDirty: boolean;
   nextMenuSkip: boolean;
   onContextMenu: (event: MouseEvent) => boolean | void;
   scrollOffsetX: number;
   scrollOffsetY: number;
-  sendMessageToBackground: (param: SendMessageParameter) => Promise<BackgroundResponse>;
+  sendMessageToBackground: (
+    param: SendMessageParameter,
+    onResponse?: (response: BackgroundResponse) => void,
+  ) => void;
+  shouldSuppressEarlyContextMenu: boolean;
   startTarget: Element | null;
   trackingAbortController: AbortController | null;
   trailCanvas: TrailCanvas;
@@ -120,29 +126,34 @@ const canHandleGestureMouseEvent = (
  */
 const createMessageSender = (
   versionUp: VersionUpNotifier,
-): ((param: SendMessageParameter) => Promise<BackgroundResponse>) => {
-  return (param: SendMessageParameter): Promise<BackgroundResponse> =>
-    new Promise((resolve) => {
-      try {
-        chrome.runtime.sendMessage(param, (response: BackgroundResponse) => {
-          const lastError = chrome.runtime?.lastError;
-          if (lastError) {
-            const error = new Error(lastError.message ?? 'Unknown runtime error');
-            if (!versionUp.updateCheckAndNotify(error)) {
-              console.error(error);
-            }
-            resolve(undefined);
-            return;
+): ((
+  param: SendMessageParameter,
+  onResponse?: (response: BackgroundResponse) => void,
+) => void) => {
+  return (
+    param: SendMessageParameter,
+    onResponse?: (response: BackgroundResponse) => void,
+  ): void => {
+    try {
+      chrome.runtime.sendMessage(param, (response: BackgroundResponse) => {
+        const lastError = chrome.runtime?.lastError;
+        if (lastError) {
+          const error = new Error(lastError.message ?? 'Unknown runtime error');
+          if (!versionUp.updateCheckAndNotify(error)) {
+            console.error(error);
           }
-          resolve(response);
-        });
-      } catch (e) {
-        if (!versionUp.updateCheckAndNotify(e as Error)) {
-          console.error(e);
+          onResponse?.(undefined);
+          return;
         }
-        resolve(undefined);
+        onResponse?.(response);
+      });
+    } catch (e) {
+      if (!versionUp.updateCheckAndNotify(e as Error)) {
+        console.error(e);
       }
-    });
+      onResponse?.(undefined);
+    }
+  };
 };
 
 const stopGestureTracking = (state: ContentHandlerState): void => {
@@ -155,6 +166,7 @@ const stopGestureTracking = (state: ContentHandlerState): void => {
 const resetActiveGesture = (state: ContentHandlerState): void => {
   stopGestureTracking(state);
   state.startTarget = null;
+  state.isDisplayAttached = false;
   state.inputGesture.clear();
   state.contentScripts.clearDisplay();
 };
@@ -176,20 +188,25 @@ const handleMouseMove = (state: ContentHandlerState, event: MouseEvent): void =>
   const prevCommand = state.inputGesture.gestureCommands.rawString;
   addGesturePointFromEvent(state, event);
 
-  if (state.inputGesture.isUpdateLine) {
-    if (state.inputGesture.gestureCommands.rawString !== prevCommand) {
-      state.inputGesture.updateAction(state.contentScripts.option);
-    }
-    state.contentScripts.attachDisplay();
+  if (!state.inputGesture.isUpdateLine) {
+    return;
+  }
 
-    const listParam: LineParameter = {
-      fromX: state.inputGesture.newLineFrom.x,
-      fromY: state.inputGesture.newLineFrom.y,
-      toX: state.inputGesture.newLineTo.x,
-      toY: state.inputGesture.newLineTo.y,
-    };
-    state.contentScripts.draw(
-      listParam,
+  const isCommandChanged = state.inputGesture.gestureCommands.rawString !== prevCommand;
+  const isInitialDisplay = !state.isDisplayAttached;
+  if (isCommandChanged) {
+    state.inputGesture.updateAction(state.contentScripts.option);
+  }
+  if (isInitialDisplay) {
+    state.contentScripts.attachDisplay();
+    state.isDisplayAttached = true;
+  }
+
+  const from = state.inputGesture.newLineFrom;
+  const to = state.inputGesture.newLineTo;
+  state.contentScripts.drawTrailSegment(from.x, from.y, to.x, to.y);
+  if (isCommandChanged || isInitialDisplay) {
+    state.contentScripts.drawText(
       state.inputGesture.gestureCommands.displayString,
       state.inputGesture.gestureActionName(state.contentScripts.option),
     );
@@ -202,8 +219,10 @@ const handleMouseUp = (state: ContentHandlerState, event: MouseEvent): void => {
   }
 
   if (!state.isDisabled && state.inputGesture.gestureCommands.rawString) {
-    state.nextMenuSkip = true;
-    void state.sendMessageToBackground({msg: 'nextMenuSkipOn'});
+    if (!state.shouldSuppressEarlyContextMenu) {
+      state.nextMenuSkip = true;
+      state.sendMessageToBackground({msg: 'nextMenuSkipOn'});
+    }
 
     if (state.inputGesture.gestureActionCode) {
       const executed = state.contentScripts.exeAction(
@@ -212,7 +231,7 @@ const handleMouseUp = (state: ContentHandlerState, event: MouseEvent): void => {
         state.inputGesture.linkUrl,
       );
       if (!executed) {
-        void state.sendMessageToBackground({
+        state.sendMessageToBackground({
           event: state.inputGesture.gestureActionCode,
           href: state.inputGesture.linkUrl,
           msg: 'executeAction',
@@ -260,7 +279,7 @@ const handleMouseDown = (
     state.inputGesture.updateAction(state.contentScripts.option);
   }
 
-  if (state.trailCanvas.getCanvas().isConnected) {
+  if (state.trailCanvas.isConnected()) {
     state.trailCanvas.clearCanvas();
   }
   startGestureTracking(state);
@@ -302,16 +321,29 @@ const createContextMenuHandler = (
       }, 500);
 
       event.preventDefault();
+      return;
     }
 
     if (state.nextMenuSkip) {
       event.preventDefault();
       state.nextMenuSkip = false;
-      void state.sendMessageToBackground({msg: 'nextMenuSkipOff'});
+      state.sendMessageToBackground({msg: 'nextMenuSkipOff'});
     }
   };
 
   return {clearTimer, onContextMenu};
+};
+
+const syncNextMenuSkipIfNeeded = (state: ContentHandlerState): void => {
+  if (state.shouldSuppressEarlyContextMenu || state.hasSyncedNextMenuSkip) {
+    return;
+  }
+  state.hasSyncedNextMenuSkip = true;
+  state.sendMessageToBackground({msg: 'nextMenuSkipGet'}, (response) => {
+    if (response && 'nextMenuSkip' in response && response.nextMenuSkip) {
+      state.nextMenuSkip = true;
+    }
+  });
 };
 
 const syncActiveListeners = (state: ContentHandlerState): void => {
@@ -328,7 +360,8 @@ const syncActiveListeners = (state: ContentHandlerState): void => {
     return;
   }
 
-  if (state.activeAbortController) {
+  syncNextMenuSkipIfNeeded(state);
+  if (state.isDisabled || state.activeAbortController) {
     return;
   }
 
@@ -402,15 +435,18 @@ const createHandlerState = (
   Object.assign(state, {
     activeAbortController: null,
     contentScripts,
+    hasSyncedNextMenuSkip: false,
     inputGesture: new InputGesture(),
     inputKeyboard: new Keyboard(),
     isDisabled: true,
+    isDisplayAttached: false,
     isScrollOffsetDirty: false,
     nextMenuSkip: false,
     onContextMenu,
     scrollOffsetX: 0,
     scrollOffsetY: 0,
     sendMessageToBackground: createMessageSender(versionUp),
+    shouldSuppressEarlyContextMenu,
     startTarget: null,
     trackingAbortController: null,
     trailCanvas,
@@ -441,12 +477,6 @@ export const initContentHandler = (
     syncActiveListeners(state);
   };
   chrome.storage?.onChanged?.addListener(onStorageChanged);
-
-  void state.sendMessageToBackground({msg: 'nextMenuSkipGet'}).then((response) => {
-    if (response && 'nextMenuSkip' in response && response.nextMenuSkip) {
-      state.nextMenuSkip = true;
-    }
-  });
 
   return {
     dispose: () => {
