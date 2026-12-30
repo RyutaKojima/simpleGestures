@@ -81,26 +81,43 @@ describe('background script - message handlers', () => {
     expect(sendResponse).toHaveBeenCalledWith({wasExecuted: true});
   });
 
-  it('should persist nextMenuSkip in chrome.storage.session and return true', async () => {
+  it('should persist nextMenuSkip in chrome.storage.session and cache reads/writes', async () => {
     const sendResponse = jest.fn();
+    const sessionGet = chrome.storage.session.get as jest.Mock;
+    const sessionSet = chrome.storage.session.set as jest.Mock;
+
     expect(onMessageListener({msg: 'nextMenuSkipGet'}, {}, sendResponse)).toBe(true);
     await flushAsync();
     expect(sendResponse).toHaveBeenCalledWith({nextMenuSkip: false});
+    expect(sessionGet).toHaveBeenCalledTimes(1);
 
     expect(onMessageListener({msg: 'nextMenuSkipOn'}, {}, sendResponse)).toBe(true);
     await flushAsync();
+    expect(sessionSet).toHaveBeenCalledTimes(1);
+    onMessageListener({msg: 'nextMenuSkipOn'}, {}, sendResponse);
+    await flushAsync();
+    expect(sessionSet).toHaveBeenCalledTimes(1);
+
     sendResponse.mockClear();
     onMessageListener({msg: 'nextMenuSkipGet'}, {}, sendResponse);
     await flushAsync();
     expect(sendResponse).toHaveBeenCalledWith({nextMenuSkip: true});
+    expect(sessionGet).toHaveBeenCalledTimes(1);
 
     expect(onMessageListener({msg: 'nextMenuSkipOff'}, {}, sendResponse)).toBe(true);
     await flushAsync();
+    expect(sessionSet).toHaveBeenCalledTimes(2);
     sendResponse.mockClear();
     onMessageListener({msg: 'nextMenuSkipGet'}, {}, sendResponse);
     await flushAsync();
     expect(sendResponse).toHaveBeenCalledWith({nextMenuSkip: false});
+    expect(sessionGet).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('background script - invalid requests', () => {
+  beforeEach(() => setupBackgroundMocks());
+  afterEach(() => jest.restoreAllMocks());
 
   it('should safely handle unknown, prototype, and invalid requests', () => {
     const sendResponse = jest.fn();
@@ -124,6 +141,11 @@ describe('background script - fallback and install handler', () => {
   it('should fallback to memory when chrome.storage.session is unavailable', async () => {
     await setupBackgroundMocks({hasSessionStorage: false});
     const sendResponse = jest.fn();
+    onMessageListener({msg: 'nextMenuSkipGet'}, {}, sendResponse);
+    await flushAsync();
+    expect(sendResponse).toHaveBeenCalledWith({nextMenuSkip: false});
+
+    sendResponse.mockClear();
     onMessageListener({msg: 'nextMenuSkipOn'}, {}, sendResponse);
     await flushAsync();
     sendResponse.mockClear();
