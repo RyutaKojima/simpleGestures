@@ -302,7 +302,6 @@ export const initOptionsPage = async (): Promise<OptionsPageController> => {
     initializeAndRegisterEventForTab(state);
     reflectSelectedLanguageToScreen(state);
     reflectOptionSettingsOnScreen(state);
-    state.canvasInput.initStyle();
     registerGeneralOptionEvents(state);
     registerGestureTableEvents({
       canvasInput: state.canvasInput,

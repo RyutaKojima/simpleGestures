@@ -1,22 +1,16 @@
 import TrailCanvas from '../js/app/content/trail_canvas';
 import InputGesture from '../js/app/domains/Entities/InputGesture';
-import MousePoint from '../js/app/domains/ValueObjects/MousePoint';
 import lang from '../js/app/lang';
 import LibOption from '../js/app/lib_option';
 
 export interface GestureCanvasInput {
   close: () => void;
   dispose: () => void;
-  initStyle: () => void;
   open: (inputElement: HTMLInputElement, onComplete: (gestureText: string) => void) => void;
 }
 
-const setCanvasStyle = (canvas: TrailCanvas): void => {
+const setCanvasStyle = (canvas: TrailCanvas, ctx: CanvasRenderingContext2D): void => {
   canvas.setLineStyle('#000000', 1);
-  const ctx = canvas.getContext2d();
-  if (!ctx) {
-    return;
-  }
   ctx.font = 'bold 30px \'Arial\'';
   ctx.textBaseline = 'top';
 };
@@ -37,14 +31,6 @@ const drawCanvasGuide = (
   });
 };
 
-const getRelativeCanvasPoint = (drawCanvas: HTMLCanvasElement, event: MouseEvent): MousePoint => {
-  const rect = drawCanvas.getBoundingClientRect();
-  return new MousePoint(
-    event.pageX - (rect.left + window.scrollX),
-    event.pageY - (rect.top + window.scrollY),
-  );
-};
-
 interface CanvasEventContext {
   canvas: TrailCanvas;
   close: () => void;
@@ -56,6 +42,16 @@ interface CanvasEventContext {
 
 const bindCanvasGestureEvents = (context: CanvasEventContext): void => {
   const {canvas, close, drawCanvas, inputGesture, onComplete, signal} = context;
+  let offsetLeft = 0;
+  let offsetTop = 0;
+
+  const refreshCanvasOffset = (): void => {
+    const rect = drawCanvas.getBoundingClientRect();
+    offsetLeft = rect.left + window.scrollX;
+    offsetTop = rect.top + window.scrollY;
+  };
+
+  refreshCanvasOffset();
 
   drawCanvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
@@ -63,7 +59,8 @@ const bindCanvasGestureEvents = (context: CanvasEventContext): void => {
     if (!event.isTrusted) {
       return;
     }
-    inputGesture.addPoint(getRelativeCanvasPoint(drawCanvas, event));
+    refreshCanvasOffset();
+    inputGesture.addCoordinates(event.pageX - offsetLeft, event.pageY - offsetTop);
   }, {signal});
 
   drawCanvas.addEventListener('mousemove', (event) => {
@@ -72,7 +69,7 @@ const bindCanvasGestureEvents = (context: CanvasEventContext): void => {
     if (!event.isTrusted || event.buttons === 0) {
       return;
     }
-    inputGesture.addPoint(getRelativeCanvasPoint(drawCanvas, event));
+    inputGesture.addCoordinates(event.pageX - offsetLeft, event.pageY - offsetTop);
     if (inputGesture.isUpdateLine) {
       canvas.drawLine(
         inputGesture.newLineFrom.x,
@@ -102,8 +99,6 @@ export const createGestureCanvasInput = (option: LibOption): GestureCanvasInput 
   const inputGesture = new InputGesture();
   let canvasEventAbortController: AbortController | null = null;
 
-  canvas.setCanvasSize(500, 500);
-
   const abortEvents = (): void => {
     if (canvasEventAbortController) {
       canvasEventAbortController.abort();
@@ -112,7 +107,11 @@ export const createGestureCanvasInput = (option: LibOption): GestureCanvasInput 
   };
 
   const close = (): void => {
-    document.getElementById(canvas.getCanvasId())?.remove();
+    const drawCanvas = canvas.getCanvas();
+    if (drawCanvas.isConnected) {
+      drawCanvas.remove();
+      canvas.releaseCanvas();
+    }
     abortEvents();
   };
 
@@ -125,6 +124,8 @@ export const createGestureCanvasInput = (option: LibOption): GestureCanvasInput 
       return;
     }
 
+    canvas.setCanvasSize(500, 500);
+    setCanvasStyle(canvas, ctx);
     const drawCanvas = canvas.getCanvas();
     document.body.appendChild(drawCanvas);
     inputElement.dataset.prevValue = inputElement.value;
@@ -146,7 +147,6 @@ export const createGestureCanvasInput = (option: LibOption): GestureCanvasInput 
   return {
     close,
     dispose: abortEvents,
-    initStyle: () => setCanvasStyle(canvas),
     open,
   };
 };

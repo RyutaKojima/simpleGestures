@@ -97,3 +97,32 @@ describe('InputGesture - boundary cases', () => {
     expect(inputGesture.gestureCommands.rawString).toBe('R');
   });
 });
+
+describe('InputGesture - addCoordinates and optimizations', () => {
+  it('should handle addCoordinates, reuse Command on clear, and guard prototype keys', () => {
+    const inputGesture = new InputGesture();
+    const initialCommand = inputGesture.gestureCommands;
+    const option = new LibOption();
+    option.setRawStorageData(null);
+
+    inputGesture.addCoordinates(10, 20);
+    expect(inputGesture.trackingPoints).toEqual([new MousePoint(10, 20)]);
+    expect(inputGesture.isUpdateLine).toBe(false);
+
+    inputGesture.addCoordinates(20, 20);
+    expect(inputGesture.trackingPoints).toHaveLength(1);
+    expect(inputGesture.isUpdateLine).toBe(false);
+
+    inputGesture.addCoordinates(21, 20);
+    expect(inputGesture.trackingPoints).toHaveLength(2);
+    expect(inputGesture.isUpdateLine).toBe(true);
+    expect(inputGesture.gestureCommands.rawString).toBe('R');
+
+    inputGesture.clear();
+    expect(inputGesture.gestureCommands).toBe(initialCommand);
+    expect(inputGesture.gestureCommands.rawString).toBe('');
+
+    inputGesture.gestureActionCode = 'toString';
+    expect(inputGesture.gestureActionName(option)).toBe('');
+  });
+});

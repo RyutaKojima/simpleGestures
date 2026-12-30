@@ -719,3 +719,126 @@ describe('content_handler - chrome.storage.onChanged sync', () => {
     expect(removeStorageListener).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('content_handler - runtime overhead optimizations', () => {
+  afterEach(cleanupHandler);
+
+  it('sends nextMenuSkipOff only when nextMenuSkip is true', async () => {
+    const {sendMessage} = await setupHandler({userAgent: WINDOWS_UA});
+    sendMessage.mockClear();
+
+    dispatchContextmenu();
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      {msg: 'nextMenuSkipOff'},
+      expect.any(Function),
+    );
+
+    const link = document.getElementById('testLink')!;
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    dispatchMouse('mouseup', 200, 100);
+    sendMessage.mockClear();
+
+    expect(dispatchContextmenu().defaultPrevented).toBe(true);
+    expect(sendMessage).toHaveBeenCalledWith(
+      {msg: 'nextMenuSkipOff'},
+      expect.any(Function),
+    );
+  });
+});
+
+describe('content_handler - drag tracking optimizations', () => {
+  afterEach(cleanupHandler);
+
+  it('resets tracking on buttons=0, ignores untrusted moves, and refreshes scroll', async () => {
+    await setupHandler({userAgent: WINDOWS_UA});
+    const link = document.getElementById('testLink')!;
+
+    dispatchKey('keydown', 'a', true, false);
+    dispatchKey('keyup', 'a', true, false);
+
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    const firstSvg = getOverlayElement('gestureCommandDiv')?.querySelector('svg');
+    dispatchMouse('mousemove', 260, 100);
+    expect(getOverlayElement('gestureCommandDiv')?.querySelector('svg')).toBe(firstSvg);
+
+    document.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, buttons: 2}));
+    document.dispatchEvent(new MouseEvent('mouseup', {bubbles: true, button: 2}));
+    expect(getOverlayElement('gestureTrailCanvas')).not.toBeNull();
+
+    Object.defineProperty(document.documentElement, 'scrollTop', {
+      configurable: true,
+      value: 50,
+    });
+    window.dispatchEvent(new Event('scroll'));
+    dispatchMouse('mousemove', 260, 260);
+    expect(getOverlayElement('gestureTrailCanvas')).not.toBeNull();
+
+    dispatchMouse('mousemove', 260, 280, {buttons: 0});
+    expect(getOverlayElement('gestureTrailCanvas')).toBeNull();
+
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousedown', 150, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    dispatchMouse('mousedown', 200, 100, {}, link);
+    dispatchMouse('mouseup', 200, 100);
+    expect(getOverlayElement('gestureTrailCanvas')).toBeNull();
+    Object.defineProperty(document.documentElement, 'scrollTop', {
+      configurable: true,
+      value: 0,
+    });
+  });
+});
+
+describe('content_handler - dispose before async option load', () => {
+  afterEach(cleanupHandler);
+
+  it('does not attach listeners if disposed before async option load completes', async () => {
+    let resolveLoad: ((val: {options: string}) => void) | undefined;
+    activeHandler?.dispose();
+    activeHandler = null;
+    mockTime += 2000;
+    jest.spyOn(Date, 'now').mockReturnValue(mockTime);
+    setUserAgent(WINDOWS_UA);
+    setUserAgentDataPlatform(undefined);
+    document.body.innerHTML = '<div><a id="testLink" href="https://example.com">x</a></div>';
+    mockCanvasAndChrome({deferOptionLoad: true});
+    (chrome.storage.local.get as jest.Mock).mockImplementation(
+      (_key: string, cb: (val: {options: string}) => void) => {
+        resolveLoad = cb;
+      },
+    );
+
+    activeHandler = initContentHandler();
+    activeHandler.dispose();
+    activeHandler = null;
+    resolveLoad?.({options: JSON.stringify({enabled: true, trail_on: true})});
+    await flushAsync();
+
+    const link = document.getElementById('testLink')!;
+    dispatchMouse('mousedown', 100, 100, {}, link);
+    dispatchMouse('mousemove', 200, 100);
+    expect(getOverlayElement('gestureTrailCanvas')).toBeNull();
+  });
+
+  it('skips reload listener sync when disposed before focus load resolves', async () => {
+    await setupHandler({userAgent: WINDOWS_UA});
+    let resolveLoad: ((val: {options: string}) => void) | undefined;
+    mockTime += 2000;
+    jest.spyOn(Date, 'now').mockReturnValue(mockTime);
+    (chrome.storage.local.get as jest.Mock).mockImplementation(
+      (_key: string, cb: (val: {options: string}) => void) => {
+        resolveLoad = cb;
+      },
+    );
+
+    window.dispatchEvent(markTrusted(new FocusEvent('focus', {bubbles: true})));
+    activeHandler?.dispose();
+    activeHandler = null;
+    resolveLoad?.({options: JSON.stringify({enabled: true, trail_on: true})});
+    await flushAsync();
+
+    expect(dispatchContextmenu().defaultPrevented).toBe(false);
+  });
+});

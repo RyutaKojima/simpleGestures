@@ -150,18 +150,12 @@ describe('ContentScripts - drawing guards', () => {
 });
 
 describe('ContentScripts - display lifecycle', () => {
-  let contentScripts: ContentScripts;
-  let trailCanvas: TrailCanvas;
-
-  beforeEach(() => {
-    ({contentScripts, trailCanvas} = createContentScripts());
-  });
-
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
   it('should attach and clear canvas/infoDiv inside open Shadow DOM without duplicates', () => {
+    const {contentScripts, trailCanvas} = createContentScripts();
     const clearCanvasSpy = jest.spyOn(trailCanvas, 'clearCanvas').mockImplementation();
     const setSizeSpy = jest.spyOn(trailCanvas, 'setCanvasSize').mockImplementation();
     contentScripts.applyRawOption(
@@ -197,15 +191,62 @@ describe('ContentScripts - display lifecycle', () => {
 
     contentScripts.drawText('R', 'Right');
     expect(contentScripts.actionNameDiv!.textContent).toBe('Right');
+
+    const releaseCanvasSpy = jest.spyOn(trailCanvas, 'releaseCanvas');
     contentScripts.clearDisplay();
     expect(clearCanvasSpy).toHaveBeenCalledTimes(1);
+    expect(releaseCanvasSpy).toHaveBeenCalledTimes(1);
+    expect(trailCanvas.getCanvas().width).toBe(0);
+    expect(trailCanvas.getCanvas().height).toBe(0);
     expect(document.getElementById('simpleGesturesOverlayHost')).toBeNull();
     expect(host?.shadowRoot?.getElementById(trailCanvas.getCanvasId())).toBeNull();
     expect(host?.shadowRoot?.getElementById(contentScripts.infoDiv!.id)).toBeNull();
     expect(contentScripts.actionNameDiv!.textContent).toBe('');
-
     expect(() => contentScripts.clearDisplay()).not.toThrow();
   });
+});
+
+describe('ContentScripts - option update skip and HUD diff reuse', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('should reuse SVG nodes when drawText receives identical command and action', () => {
+    const {contentScripts} = createContentScripts();
+    contentScripts.createInfoDiv();
+    document.body.appendChild(contentScripts.infoDiv!);
+
+    contentScripts.drawText('R', 'Right');
+    const firstArrowSvg = contentScripts.commandDiv!.querySelector('svg');
+    expect(firstArrowSvg).not.toBeNull();
+
+    contentScripts.drawText('R', 'Right');
+    expect(contentScripts.commandDiv!.querySelector('svg')).toBe(firstArrowSvg);
+    expect(contentScripts.actionNameDiv!.textContent).toBe('Right');
+  });
+
+  it('should skip redundant style updates when applyRawOption or loadOption is unchanged',
+    async () => {
+      const {contentScripts} = createContentScripts();
+      const setStyleSpy = jest.spyOn(contentScripts, 'setCanvasStyle');
+      const createInfoSpy = jest.spyOn(contentScripts, 'createInfoDiv');
+      const raw = JSON.stringify({color_code: '#112233'});
+
+      contentScripts.applyRawOption(raw);
+      expect(setStyleSpy).toHaveBeenCalledTimes(1);
+      expect(createInfoSpy).toHaveBeenCalledTimes(1);
+
+      contentScripts.applyRawOption(raw);
+      expect(setStyleSpy).toHaveBeenCalledTimes(1);
+      expect(createInfoSpy).toHaveBeenCalledTimes(1);
+
+      jest.spyOn(contentScripts.option, 'load').mockResolvedValue();
+      const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 2000);
+      await contentScripts.loadOption();
+      expect(setStyleSpy).toHaveBeenCalledTimes(1);
+      expect(createInfoSpy).toHaveBeenCalledTimes(1);
+      nowSpy.mockRestore();
+    });
 });
 
 describe('ContentScripts - actions execution', () => {

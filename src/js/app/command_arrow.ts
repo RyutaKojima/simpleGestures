@@ -12,12 +12,14 @@ const DIRECTION_ROTATION: ReadonlyMap<string, number> = new Map([
   ['←', 270],
 ]);
 
+const ARROW_TEMPLATE_CACHE = new WeakMap<Document, Map<number, SVGSVGElement>>();
+
 /**
- * 指定角度（度）の丸角太矢印 SVG 要素を生成する。
+ * 指定角度（度）の丸角太矢印 SVG テンプレート要素を構築する。
  * innerHTML および style 属性文字列は使わず、DOM API のみで安全に構築する。
  */
-const createArrowSvg = (rotation: number): SVGSVGElement => {
-  const svg = document.createElementNS(SVG_NS, 'svg');
+const buildArrowSvgTemplate = (ownerDocument: Document, rotation: number): SVGSVGElement => {
+  const svg = ownerDocument.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('width', '1em');
   svg.setAttribute('height', '1em');
@@ -37,7 +39,7 @@ const createArrowSvg = (rotation: number): SVGSVGElement => {
   svg.style.fill = 'none';
   svg.style.stroke = 'currentColor';
 
-  const path = document.createElementNS(SVG_NS, 'path');
+  const path = ownerDocument.createElementNS(SVG_NS, 'path');
   path.setAttribute('d', ARROW_PATH_D);
   if (rotation !== 0) {
     path.setAttribute('transform', `rotate(${rotation} 12 12)`);
@@ -45,6 +47,20 @@ const createArrowSvg = (rotation: number): SVGSVGElement => {
   svg.appendChild(path);
 
   return svg;
+};
+
+const createArrowSvg = (ownerDocument: Document, rotation: number): SVGSVGElement => {
+  let docCache = ARROW_TEMPLATE_CACHE.get(ownerDocument);
+  if (!docCache) {
+    docCache = new Map<number, SVGSVGElement>();
+    ARROW_TEMPLATE_CACHE.set(ownerDocument, docCache);
+  }
+  let template = docCache.get(rotation);
+  if (!template) {
+    template = buildArrowSvgTemplate(ownerDocument, rotation);
+    docCache.set(rotation, template);
+  }
+  return template.cloneNode(true) as SVGSVGElement;
 };
 
 /**
@@ -57,13 +73,14 @@ export const renderCommandArrows = (container: HTMLElement, commandString: strin
     return;
   }
 
-  const fragment = document.createDocumentFragment();
+  const {ownerDocument} = container;
+  const fragment = ownerDocument.createDocumentFragment();
   for (const char of commandString) {
     const rotation = DIRECTION_ROTATION.get(char);
     if (rotation !== undefined) {
-      fragment.appendChild(createArrowSvg(rotation));
+      fragment.appendChild(createArrowSvg(ownerDocument, rotation));
     } else {
-      fragment.appendChild(document.createTextNode(char));
+      fragment.appendChild(ownerDocument.createTextNode(char));
     }
   }
   container.appendChild(fragment);

@@ -68,21 +68,24 @@ class LibOption {
    * 永続化データを読み込み
    */
   async load(): Promise<void> {
+    let loadedData: string | null = null;
     try {
-      this.storageData = await this.storage.load(this.LOCAL_STORAGE_KEY);
-    } catch (e) {
-      this.storageData = null;
-      throw e;
+      loadedData = await this.storage.load(this.LOCAL_STORAGE_KEY);
     } finally {
-      this.setRawStorageData(this.storageData);
+      this.setRawStorageData(loadedData);
     }
   }
 
   /**
-   * 永続化データを設定
+   * 永続化データを設定（同一文字列かつ初期化済みの場合は再パースをスキップし false を返す）
    * @param {string | null} rawStorageData
+   * @return {boolean}
    */
-  setRawStorageData(rawStorageData: string | null): void {
+  setRawStorageData(rawStorageData: string | null): boolean {
+    if (this.optionsInstance !== null && this.storageData === rawStorageData) {
+      return false;
+    }
+
     this.storageData = rawStorageData;
 
     if (!this.storageData || !this.storageData.trim()) {
@@ -96,6 +99,7 @@ class LibOption {
     }
 
     this.rebuildGestureHash();
+    return true;
   }
 
   /**
@@ -177,6 +181,7 @@ class LibOption {
     if (this.paramExists(paramName) || this.enableGestureParam(paramName)) {
       const current = this.optionsInstance ? this.optionsInstance.serialize() : {};
       this.optionsInstance = new Option({...current, [paramName]: value});
+      this.storageData = null;
       this.rebuildGestureHash();
     }
   }
@@ -303,6 +308,7 @@ class LibOption {
     }
     const saveRawData: string = this.optionsInstance.toJson();
     await this.storage.save(this.LOCAL_STORAGE_KEY, saveRawData);
+    this.storageData = saveRawData;
   }
 }
 

@@ -479,6 +479,19 @@ describe('options_page gesture canvas and reset', () => {
     view.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
     const canvas = document.getElementById('gestureOptionCanvas') as HTMLCanvasElement;
     expect(canvas).not.toBeNull();
+    expect(canvas.width).toBe(500);
+    expect(canvas.height).toBe(500);
+    const rectSpy = jest.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      bottom: 500,
+      height: 500,
+      left: 0,
+      right: 500,
+      toJSON: () => ({}),
+      top: 0,
+      width: 500,
+      x: 0,
+      y: 0,
+    });
 
     canvas.dispatchEvent(createTrustedMouseEvent('mousedown', {bubbles: true, buttons: 1}));
     const move = createTrustedMouseEvent('mousemove', {bubbles: true, buttons: 1});
@@ -489,18 +502,30 @@ describe('options_page gesture canvas and reset', () => {
     Object.defineProperty(moveDown, 'pageX', {value: 100});
     Object.defineProperty(moveDown, 'pageY', {value: 100});
     canvas.dispatchEvent(moveDown);
+    expect(rectSpy).toHaveBeenCalledTimes(1);
     canvas.dispatchEvent(createTrustedMouseEvent('mouseup', {bubbles: true}));
     await flushPromises();
 
+    expect(canvas.width).toBe(0);
+    expect(canvas.height).toBe(0);
     expect(input.value).toBe('RD');
     expect(env.getSavedOptions().gesture_pin_tab).toBe('RD');
 
     view.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
     input.dispatchEvent(new FocusEvent('blur'));
     expect(document.getElementById('gestureOptionCanvas')).toBeNull();
+    expect(canvas.width).toBe(0);
+    expect(canvas.height).toBe(0);
     input.dispatchEvent(new FocusEvent('blur'));
     expect(input.style.display).toBe('none');
   });
+});
+
+describe('options_page gesture reset', () => {
+  beforeEach(async () => {
+    await setupOptionsPage();
+  });
+  afterEach(cleanupOptionsPage);
 
   it('should reset gesture on trusted reset click and ignore untrusted click', async () => {
     const input = document.getElementById('gesture_new_tab') as HTMLInputElement;

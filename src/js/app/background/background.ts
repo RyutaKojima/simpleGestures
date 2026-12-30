@@ -4,11 +4,16 @@ import actionOpenOptionPage from './Action/open_option_page';
 import {backgroundActions} from './backgroundActions';
 
 const NEXT_MENU_SKIP_KEY = 'nextMenuSkip';
+let isNextMenuSkipLoaded = false;
 let nextMenuSkipFallback = false;
 
 const getNextMenuSkip = (): Promise<boolean> => {
+  if (isNextMenuSkipLoaded) {
+    return Promise.resolve(nextMenuSkipFallback);
+  }
   const sessionStorage = chrome.storage?.session;
   if (!sessionStorage) {
+    isNextMenuSkipLoaded = true;
     return Promise.resolve(nextMenuSkipFallback);
   }
   return new Promise((resolve) => {
@@ -19,21 +24,28 @@ const getNextMenuSkip = (): Promise<boolean> => {
       }
       const value = Boolean(result?.[NEXT_MENU_SKIP_KEY]);
       nextMenuSkipFallback = value;
+      isNextMenuSkipLoaded = true;
       resolve(value);
     });
   });
 };
 
 const setNextMenuSkip = (value: boolean): Promise<void> => {
+  if (isNextMenuSkipLoaded && nextMenuSkipFallback === value) {
+    return Promise.resolve();
+  }
   nextMenuSkipFallback = value;
   const sessionStorage = chrome.storage?.session;
   if (!sessionStorage) {
+    isNextMenuSkipLoaded = true;
     return Promise.resolve();
   }
   return new Promise((resolve) => {
     sessionStorage.set({[NEXT_MENU_SKIP_KEY]: value}, () => {
       if (chrome.runtime?.lastError) {
         console.error(chrome.runtime.lastError.message);
+      } else {
+        isNextMenuSkipLoaded = true;
       }
       resolve();
     });
