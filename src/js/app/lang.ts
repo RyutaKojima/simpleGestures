@@ -15,6 +15,8 @@ interface LanguageConfig {
   drawGesturePrompt: LanguageLines;
   exportOptionsSuccess: GestureLabel;
   gesture: Languages;
+  gestureFilterAriaLabel: GestureLabel;
+  gestureFilterPlaceholder: GestureLabel;
   importOptionsInvalid: GestureLabel;
   importOptionsSuccess: GestureLabel;
   resetGestureButton: GestureLabel;
@@ -39,6 +41,14 @@ const lang: LanguageConfig = {
   },
   gesture: {
     ...GESTURE_LABEL_MAP,
+  },
+  gestureFilterAriaLabel: {
+    English: 'Filter gestures',
+    Japanese: 'ジェスチャを絞り込み',
+  },
+  gestureFilterPlaceholder: {
+    English: 'Filter by action or command...',
+    Japanese: 'アクション名やコマンドで絞り込み...',
   },
   importOptionsInvalid: {
     English: 'Invalid settings file.',

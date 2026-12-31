@@ -5,6 +5,7 @@ import lang from '../js/app/lang';
 import LibOption from '../js/app/lib_option';
 import {addTrustedEventListener, setElementDisplay} from './dom_utils';
 import {GestureCanvasInput} from './gesture_canvas_input';
+import {applyGestureFilter} from './gesture_filter';
 
 export interface GestureTableEventParams {
   canvasInput: GestureCanvasInput;
@@ -15,6 +16,7 @@ export interface GestureTableEventParams {
 
 const createGestureTableRow = (def: GestureDefinition): HTMLTableRowElement => {
   const row = document.createElement('tr');
+  row.dataset.gestureId = def.id;
   const headerCell = document.createElement('th');
   headerCell.textContent = def.id;
 
@@ -126,6 +128,7 @@ export const reflectGestureSettingsOnScreen = (option: LibOption): void => {
     setElementDisplay(inputEl, 'none');
   });
   updateAssignedGestureCount(option);
+  applyGestureFilter(option);
 };
 
 const handleGestureChange = (
@@ -168,6 +171,7 @@ const handleGestureChange = (
 
   option.setParam(targetActionName, inputGestureForm);
   updateAssignedGestureCount(option);
+  applyGestureFilter(option);
   onSave();
 };
 

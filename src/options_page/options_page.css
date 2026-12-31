@@ -238,6 +238,25 @@ body {
   padding: 0.15rem 0.55rem;
 }
 
+.gesture-filter-bar {
+  align-items: center;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem;
+}
+
+.gesture-filter-empty {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  margin: 0;
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+}
+
 .table-wrap {
   overflow-x: auto;
 }
@@ -449,6 +468,12 @@ body {
 
 .content-gesture .input {
   width: 210px;
+}
+
+.content-gesture .gesture-filter-input {
+  flex: 1 1 220px;
+  min-width: 180px;
+  width: auto;
 }
 
 .number-field {
@@ -791,6 +816,10 @@ canvas[id="gestureOptionCanvas"] {
   .content-gesture .views-gesture,
   .content-gesture .input {
     width: 140px;
+  }
+
+  .content-gesture .gesture-filter-input {
+    width: 100%;
   }
 
   .utility-grid {
