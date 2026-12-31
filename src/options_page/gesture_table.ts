@@ -88,6 +88,7 @@ const setGestureInputComponent = (
   if (!viewElement) {
     return;
   }
+  viewElement.classList.toggle('is-assigned', Boolean(gestureText));
   if (gestureText) {
     renderCommandArrows(viewElement, gestureText);
     viewElement.setAttribute('aria-label', Command.replaceCommandToDisplay(gestureText));
@@ -95,6 +96,20 @@ const setGestureInputComponent = (
     viewElement.textContent = '\u00A0';
     viewElement.removeAttribute('aria-label');
   }
+};
+
+/**
+ * 登録済みジェスチャ件数バッジを更新する
+ */
+export const updateAssignedGestureCount = (option: LibOption): void => {
+  const countElement = document.getElementById('gesture_assigned_count');
+  if (!countElement) {
+    return;
+  }
+  const assignedCount = option.GESTURE_ID_LIST.filter(
+    (key) => Boolean(option.getParam(key, '')),
+  ).length;
+  countElement.textContent = `${assignedCount} / ${option.GESTURE_ID_LIST.length}`;
 };
 
 /**
@@ -110,6 +125,7 @@ export const reflectGestureSettingsOnScreen = (option: LibOption): void => {
     setGestureInputComponent(inputEl, option.getParam(key, ''));
     setElementDisplay(inputEl, 'none');
   });
+  updateAssignedGestureCount(option);
 };
 
 const handleGestureChange = (
@@ -123,6 +139,7 @@ const handleGestureChange = (
 
   if (!Command.isValidCommand(inputGestureForm)) {
     setGestureInputComponent(inputElement, prevValue);
+    setElementDisplay(inputElement, 'none');
     return;
   }
 
@@ -133,20 +150,24 @@ const handleGestureChange = (
     const message = lang.confirmGestureReplace[currentLanguage].replace('{action}', gestureLabel);
     if (!window.confirm(message)) {
       setGestureInputComponent(inputElement, prevValue);
+      setElementDisplay(inputElement, 'none');
       return;
     }
 
     const registeredInput = document.getElementById(registeredAction) as HTMLInputElement | null;
     if (registeredInput) {
       setGestureInputComponent(registeredInput, '');
+      registeredInput.dataset.prevValue = '';
     }
     option.setParam(registeredAction, '');
   }
 
   setGestureInputComponent(inputElement, inputGestureForm);
+  inputElement.dataset.prevValue = inputGestureForm;
   setElementDisplay(inputElement, 'none');
 
   option.setParam(targetActionName, inputGestureForm);
+  updateAssignedGestureCount(option);
   onSave();
 };
 
@@ -156,7 +177,7 @@ const openCanvasForInput = (
 ): void => {
   const {canvasInput, onSave, option} = params;
   canvasInput.open(inputElement, (gestureText) => {
-    setGestureInputComponent(inputElement, gestureText);
+    inputElement.value = gestureText;
     handleGestureChange(option, onSave, inputElement);
   });
 };

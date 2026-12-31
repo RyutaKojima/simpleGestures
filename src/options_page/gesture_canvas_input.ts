@@ -10,7 +10,9 @@ export interface GestureCanvasInput {
 }
 
 const setCanvasStyle = (canvas: TrailCanvas, ctx: CanvasRenderingContext2D): void => {
-  canvas.setLineStyle('#000000', 1);
+  canvas.setLineStyle('#60A5FA', 3);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
   ctx.font = 'bold 30px \'Arial\'';
   ctx.textBaseline = 'top';
 };
@@ -22,12 +24,13 @@ const drawCanvasGuide = (
   ctx: CanvasRenderingContext2D,
 ): void => {
   canvas.clearCanvas();
-  ctx.globalAlpha = 0.5;
+  ctx.fillStyle = '#1E293B';
+  ctx.globalAlpha = 0.9;
   ctx.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
   ctx.globalAlpha = 1.0;
 
   lang.drawGesturePrompt[option.getLanguage()].forEach((text, index) => {
-    canvas.drawText(text, 80, 180 + index * 80, '#ECECEC');
+    canvas.drawText(text, 80, 180 + index * 80, '#F8FAFC');
   });
 };
 

@@ -17,7 +17,6 @@ export interface OptionsPageController {
 interface OptionsPageState {
   abortController: AbortController;
   canvasInput: GestureCanvasInput;
-  currentlySetColorClass: string;
   option: LibOption;
 }
 
@@ -38,6 +37,13 @@ const onReady = (callback: () => void, signal: AbortSignal): void => {
 
 const saveOptions = (state: OptionsPageState): void => {
   void state.option.save().catch(console.error);
+};
+
+const reflectColorCodeValue = (colorCode: string): void => {
+  const colorValueEl = document.getElementById('color_code_value');
+  if (colorValueEl) {
+    colorValueEl.textContent = colorCode.toUpperCase();
+  }
 };
 
 const reflectOptionSettingsOnScreen = (state: OptionsPageState): void => {
@@ -63,6 +69,7 @@ const reflectOptionSettingsOnScreen = (state: OptionsPageState): void => {
       inputEl.value = value;
     }
   });
+  reflectColorCodeValue(option.getColorCode());
   const disabledDomainsEl = document.getElementById(
     'disabled_domains',
   ) as HTMLTextAreaElement | null;
@@ -86,9 +93,8 @@ const reflectOptionSettingsOnScreen = (state: OptionsPageState): void => {
   reflectGestureSettingsOnScreen(option);
 };
 
-const reflectActiveTabToScreen = (state: OptionsPageState, target: HTMLElement): void => {
+const reflectActiveTabToScreen = (target: HTMLElement): void => {
   const showBodyId = target.dataset.showBody;
-  const setColorClass = target.dataset.setColor;
 
   document.querySelectorAll<HTMLElement>('.tabBody').forEach((el) => {
     setElementDisplay(el, 'none');
@@ -103,39 +109,30 @@ const reflectActiveTabToScreen = (state: OptionsPageState, target: HTMLElement):
   });
   target.closest('li')?.classList.add(activeTabClass);
 
-  const switchDomList = document.querySelectorAll<HTMLElement>('.js-switch-color');
-  const allChangeableTabs = document.querySelectorAll<HTMLElement>('.changeTab');
-  allChangeableTabs.forEach((el) => el.setAttribute('aria-selected', 'false'));
+  document.querySelectorAll<HTMLElement>('.changeTab').forEach((el) => {
+    el.setAttribute('aria-selected', 'false');
+  });
   target.setAttribute('aria-selected', 'true');
-  if (state.currentlySetColorClass) {
-    switchDomList.forEach((el) => el.classList.remove(state.currentlySetColorClass));
-    allChangeableTabs.forEach((el) => el.classList.remove(state.currentlySetColorClass));
-  }
-  if (setColorClass) {
-    switchDomList.forEach((el) => el.classList.add(setColorClass));
-    target.classList.add(setColorClass);
-  }
-  state.currentlySetColorClass = setColorClass ?? '';
 };
 
 const initializeAndRegisterEventForTab = (state: OptionsPageState): void => {
   const {signal} = state.abortController;
   document.querySelectorAll<HTMLElement>('.changeTab').forEach((tabElement) => {
     addTrustedEventListener(tabElement, 'click', (event) => {
-      reflectActiveTabToScreen(state, event.currentTarget as HTMLElement);
+      reflectActiveTabToScreen(event.currentTarget as HTMLElement);
     }, signal);
     addTrustedEventListener(tabElement, 'keydown', (event) => {
       const keyboardEvent = event as KeyboardEvent;
       if (keyboardEvent.key === 'Enter' || keyboardEvent.key === ' ') {
         keyboardEvent.preventDefault();
-        reflectActiveTabToScreen(state, event.currentTarget as HTMLElement);
+        reflectActiveTabToScreen(event.currentTarget as HTMLElement);
       }
     }, signal);
   });
 
   const defaultActiveTab = document.querySelector<HTMLElement>('#tab_btn2.changeTab');
   if (defaultActiveTab) {
-    reflectActiveTabToScreen(state, defaultActiveTab);
+    reflectActiveTabToScreen(defaultActiveTab);
   }
 };
 
@@ -223,6 +220,9 @@ const bindInputChangeEvent = (
     if (rule) {
       syncNumberOptionValidation(input, rule.helpId, true, rule.getValue(state.option));
     }
+    if (idName === 'color_code') {
+      reflectColorCodeValue(state.option.getColorCode());
+    }
     saveOptions(state);
   }, state.abortController.signal);
 };
@@ -286,7 +286,6 @@ export const initOptionsPage = async (): Promise<OptionsPageController> => {
   const state: OptionsPageState = {
     abortController,
     canvasInput: createGestureCanvasInput(option),
-    currentlySetColorClass: '',
     option,
   };
   const {signal} = abortController;
