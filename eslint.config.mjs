@@ -6,7 +6,46 @@ import sortKeysFix from 'eslint-plugin-sort-keys-fix';
 import typescriptSortKeys from 'eslint-plugin-typescript-sort-keys';
 import globals from 'globals';
 
+import {
+  findInvisibleUnicode,
+  formatCodePoint,
+} from './scripts/check-invisible-unicode.mjs';
+
+const noInvisibleUnicodeRule = {
+  create(context) {
+    return {
+      Program() {
+        const text = context.sourceCode.getText();
+        const findings = findInvisibleUnicode(text);
+        for (const finding of findings) {
+          const {codePoint, column, label, length, line} = finding;
+          const formattedCode = formatCodePoint(codePoint);
+          context.report({
+            loc: {
+              end: {column: column - 1 + length, line},
+              start: {column: column - 1, line},
+            },
+            message: `Invisible Unicode character detected: ${label} (${formattedCode})`,
+          });
+        }
+      },
+    };
+  },
+  meta: {
+    docs: {
+      description: 'Disallow invisible Unicode characters such as Bidi controls and selectors.',
+    },
+    schema: [],
+    type: 'problem',
+  },
+};
+
 const commonPlugins = {
+  local: {
+    rules: {
+      'no-invisible-unicode': noInvisibleUnicodeRule,
+    },
+  },
   'simple-import-sort': simpleImportSort,
   'sort-destructure-keys': sortDestructureKeys,
   'sort-keys-fix': sortKeysFix,
@@ -14,6 +53,7 @@ const commonPlugins = {
 
 const commonRules = {
   eqeqeq: ['error', 'always'],
+  'local/no-invisible-unicode': 'error',
   'max-len': ['error', {code: 100}],
   'max-lines-per-function': ['error', {max: 60}],
   'simple-import-sort/exports': 'error',

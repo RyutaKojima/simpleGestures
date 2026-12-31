@@ -37,6 +37,7 @@ jobs:
         cache: 'pnpm'
     - run: pnpm install --frozen-lockfile
     - run: pnpm check:version
+    - run: pnpm check:unicode
     - run: pnpm type-check
     - run: pnpm spell-check
     - run: pnpm eslint
