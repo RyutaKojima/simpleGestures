@@ -82,6 +82,53 @@
             <span id="gesture_assigned_count" class="count-badge">0 / 30</span>
           </div>
         </div>
+        <div class="gesture-filter-bar">
+          <input
+            type="search"
+            id="gesture_filter_query"
+            class="input gesture-filter-input"
+            autocomplete="off"
+          >
+          <div class="segment-group" role="radiogroup" aria-label="Filter status">
+            <label for="gesture_filter_all" class="segment-option">
+              <input
+                type="radio"
+                name="gesture_filter_status"
+                value="all"
+                id="gesture_filter_all"
+                checked
+              >
+              <span class="segment-label">
+                <span class="class_English">All</span>
+                <span class="class_Japanese">すべて</span>
+              </span>
+            </label>
+            <label for="gesture_filter_assigned" class="segment-option">
+              <input
+                type="radio"
+                name="gesture_filter_status"
+                value="assigned"
+                id="gesture_filter_assigned"
+              >
+              <span class="segment-label">
+                <span class="class_English">Assigned</span>
+                <span class="class_Japanese">登録済み</span>
+              </span>
+            </label>
+            <label for="gesture_filter_unassigned" class="segment-option">
+              <input
+                type="radio"
+                name="gesture_filter_status"
+                value="unassigned"
+                id="gesture_filter_unassigned"
+              >
+              <span class="segment-label">
+                <span class="class_English">Unassigned</span>
+                <span class="class_Japanese">未登録</span>
+              </span>
+            </label>
+          </div>
+        </div>
         <div class="table-wrap">
           <table class="gesture-table">
             <thead>
@@ -98,6 +145,15 @@
             </thead>
             <tbody id="gesture_table_body"></tbody>
           </table>
+          <p
+            id="gesture_filter_empty"
+            class="gesture-filter-empty is-hidden"
+            role="status"
+            aria-live="polite"
+          >
+            <span class="class_English">No matching gestures.</span>
+            <span class="class_Japanese">一致するジェスチャがありません。</span>
+          </p>
         </div>
       </div>
     </section>

@@ -3,6 +3,11 @@ import LibOption from '../js/app/lib_option';
 import {addTrustedEventListener, setElementDisplay} from './dom_utils';
 import {createGestureCanvasInput, GestureCanvasInput} from './gesture_canvas_input';
 import {
+  applyGestureFilter,
+  registerGestureFilterEvents,
+  updateGestureFilterLabels,
+} from './gesture_filter';
+import {
   reflectGestureSettingsOnScreen,
   registerGestureTableEvents,
   renderGestureTableRows,
@@ -147,6 +152,8 @@ const reflectSelectedLanguageToScreen = (state: OptionsPageState): void => {
   langJaList.forEach((el) => setElementDisplay(el, jaDisplay));
 
   updateGestureTableLabels(currentLanguage);
+  updateGestureFilterLabels(currentLanguage);
+  applyGestureFilter(state.option);
 };
 
 interface NumberOptionRule {
@@ -305,6 +312,10 @@ export const initOptionsPage = async (): Promise<OptionsPageController> => {
     registerGestureTableEvents({
       canvasInput: state.canvasInput,
       onSave: () => saveOptions(state),
+      option: state.option,
+      signal,
+    });
+    registerGestureFilterEvents({
       option: state.option,
       signal,
     });
