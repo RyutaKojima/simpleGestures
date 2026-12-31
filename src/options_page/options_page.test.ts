@@ -796,12 +796,10 @@ describe('options_page gesture filter matching', () => {
     expect(emptyEl.classList.contains('is-hidden')).toBe(true);
   });
 
-  it('filters rows by status radios and hides row immediately when cleared', async () => {
+  it('filters rows by status radios and retains cleared row until filter changes', async () => {
     await setupOptionsPage();
     const assignedRadio = document.getElementById('gesture_filter_assigned') as HTMLInputElement;
-    const unassignedRadio = document.getElementById(
-      'gesture_filter_unassigned',
-    ) as HTMLInputElement;
+    const unassigned = document.getElementById('gesture_filter_unassigned') as HTMLInputElement;
     const allRadio = document.getElementById('gesture_filter_all') as HTMLInputElement;
 
     assignedRadio.checked = true;
@@ -815,16 +813,77 @@ describe('options_page gesture filter matching', () => {
     ) as HTMLButtonElement;
     resetBtn.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
     await flushPromises();
-    expect(getVisibleGestureRowIds()).not.toContain('gesture_new_tab');
+    const newTabRow = document.getElementById('gesture_new_tab')?.closest('tr');
+    expect(getVisibleGestureRowIds()).toContain('gesture_new_tab');
+    expect(newTabRow?.classList.contains('is-filter-retained')).toBe(true);
 
-    unassignedRadio.checked = true;
-    unassignedRadio.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+    unassigned.checked = true;
+    unassigned.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
     expect(getVisibleGestureRowIds()).toContain('gesture_new_tab');
     expect(getVisibleGestureRowIds()).toContain('gesture_pin_tab');
+    expect(newTabRow?.classList.contains('is-filter-retained')).toBe(false);
 
     allRadio.checked = true;
     allRadio.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
     expect(getVisibleGestureRowIds()).toHaveLength(GESTURE_DEFINITIONS.length);
+  });
+});
+
+describe('options_page gesture filter row retention', () => {
+  afterEach(cleanupOptionsPage);
+
+  it('restores normal style when re-assigning a retained row and clears on query change',
+    async () => {
+      await setupOptionsPage();
+      const assignedRadio = document.getElementById('gesture_filter_assigned') as HTMLInputElement;
+      const queryInput = document.getElementById('gesture_filter_query') as HTMLInputElement;
+      assignedRadio.checked = true;
+      assignedRadio.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+
+      const resetBtn = document.querySelector<HTMLButtonElement>(
+        '.reset_gesture[data-target="gesture_new_tab"]',
+      ) as HTMLButtonElement;
+      resetBtn.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
+      await flushPromises();
+
+      const newTabInput = document.getElementById('gesture_new_tab') as HTMLInputElement;
+      const newTabRow = newTabInput.closest('tr');
+      expect(newTabRow?.classList.contains('is-filter-retained')).toBe(true);
+
+      newTabInput.value = 'D';
+      newTabInput.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+      await flushPromises();
+      expect(newTabRow?.classList.contains('is-filter-retained')).toBe(false);
+      expect(getVisibleGestureRowIds()).toContain('gesture_new_tab');
+
+      resetBtn.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
+      await flushPromises();
+      expect(newTabRow?.classList.contains('is-filter-retained')).toBe(true);
+
+      queryInput.value = ' ';
+      queryInput.dispatchEvent(createTrustedEvent('input', {bubbles: true}));
+      expect(getVisibleGestureRowIds()).not.toContain('gesture_new_tab');
+      expect(newTabRow?.classList.contains('is-filter-retained')).toBe(false);
+    });
+
+  it('keeps newly assigned row visible while filtering unassigned gestures', async () => {
+    await setupOptionsPage();
+    const unassignedRadio = document.getElementById(
+      'gesture_filter_unassigned',
+    ) as HTMLInputElement;
+    unassignedRadio.checked = true;
+    unassignedRadio.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+
+    const pinInput = document.getElementById('gesture_pin_tab') as HTMLInputElement;
+    const pinRow = pinInput.closest('tr');
+    expect(getVisibleGestureRowIds()).toContain('gesture_pin_tab');
+
+    pinInput.value = 'U';
+    pinInput.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+    await flushPromises();
+
+    expect(getVisibleGestureRowIds()).toContain('gesture_pin_tab');
+    expect(pinRow?.classList.contains('is-filter-retained')).toBe(true);
   });
 });
 

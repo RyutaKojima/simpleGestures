@@ -77,6 +77,30 @@ export const readGestureFilterCriteria = (): GestureFilterCriteria => {
 };
 
 /**
+ * 編集直後のジェスチャ行をフィルタ条件変更まで表示維持する
+ */
+export const retainGestureRow = (gestureId: string): void => {
+  const row = document.getElementById(gestureId)?.closest('tr');
+  if (row) {
+    row.dataset.filterRetained = 'true';
+  }
+};
+
+/**
+ * 編集直後の表示維持状態をすべて解除する
+ */
+export const clearRetainedGestureRows = (): void => {
+  const tableBody = document.getElementById('gesture_table_body');
+  if (!tableBody) {
+    return;
+  }
+  tableBody.querySelectorAll<HTMLTableRowElement>('tr[data-filter-retained]').forEach((row) => {
+    delete row.dataset.filterRetained;
+    row.classList.remove('is-filter-retained');
+  });
+};
+
+/**
  * ジェスチャ設定テーブルの各行と0件メッセージにフィルタ条件を適用する
  */
 export const applyGestureFilter = (option: LibOption): void => {
@@ -95,8 +119,11 @@ export const applyGestureFilter = (option: LibOption): void => {
     }
     const command = option.getParam(gestureId, '');
     const matched = matchesGestureFilter(def, command, criteria);
-    row.classList.toggle('is-hidden', !matched);
-    if (matched) {
+    const isRetained = row.dataset.filterRetained === 'true';
+    const isVisible = matched || isRetained;
+    row.classList.toggle('is-hidden', !isVisible);
+    row.classList.toggle('is-filter-retained', !matched && isRetained);
+    if (isVisible) {
       visibleCount += 1;
     }
   });
@@ -126,6 +153,7 @@ export const registerGestureFilterEvents = ({option, signal}: GestureFilterEvent
   const queryInput = document.getElementById('gesture_filter_query');
   if (queryInput) {
     addTrustedEventListener(queryInput, 'input', () => {
+      clearRetainedGestureRows();
       applyGestureFilter(option);
     }, signal);
   }
@@ -133,6 +161,7 @@ export const registerGestureFilterEvents = ({option, signal}: GestureFilterEvent
   document.querySelectorAll<HTMLInputElement>('input[name="gesture_filter_status"]').forEach(
     (radioEl) => {
       addTrustedEventListener(radioEl, 'change', () => {
+        clearRetainedGestureRows();
         applyGestureFilter(option);
       }, signal);
     },

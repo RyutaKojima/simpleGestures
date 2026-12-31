@@ -315,6 +315,15 @@ body {
   background-color: var(--bg-hover);
 }
 
+.gesture-table tbody tr.is-filter-retained {
+  background-color: var(--bg-hover);
+}
+
+.gesture-table tbody tr.is-filter-retained th {
+  box-shadow: inset 3px 0 0 var(--border-strong);
+  color: var(--text-secondary);
+}
+
 .content-gesture .views-gesture {
   align-items: center;
   background-color: var(--bg-page);

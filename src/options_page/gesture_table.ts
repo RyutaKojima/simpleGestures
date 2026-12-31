@@ -5,7 +5,11 @@ import lang from '../js/app/lang';
 import LibOption from '../js/app/lib_option';
 import {addTrustedEventListener, setElementDisplay} from './dom_utils';
 import {GestureCanvasInput} from './gesture_canvas_input';
-import {applyGestureFilter} from './gesture_filter';
+import {
+  applyGestureFilter,
+  clearRetainedGestureRows,
+  retainGestureRow,
+} from './gesture_filter';
 
 export interface GestureTableEventParams {
   canvasInput: GestureCanvasInput;
@@ -128,7 +132,15 @@ export const reflectGestureSettingsOnScreen = (option: LibOption): void => {
     setElementDisplay(inputEl, 'none');
   });
   updateAssignedGestureCount(option);
+  clearRetainedGestureRows();
   applyGestureFilter(option);
+};
+
+const retainVisibleGestureRow = (gestureId: string): void => {
+  const row = document.getElementById(gestureId)?.closest('tr');
+  if (row && !row.classList.contains('is-hidden')) {
+    retainGestureRow(gestureId);
+  }
 };
 
 const handleGestureChange = (
@@ -162,6 +174,7 @@ const handleGestureChange = (
       setGestureInputComponent(registeredInput, '');
       registeredInput.dataset.prevValue = '';
     }
+    retainVisibleGestureRow(registeredAction);
     option.setParam(registeredAction, '');
   }
 
@@ -170,6 +183,7 @@ const handleGestureChange = (
   setElementDisplay(inputElement, 'none');
 
   option.setParam(targetActionName, inputGestureForm);
+  retainGestureRow(targetActionName);
   updateAssignedGestureCount(option);
   applyGestureFilter(option);
   onSave();
