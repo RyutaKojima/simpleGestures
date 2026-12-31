@@ -763,3 +763,100 @@ describe('options_page gesture UI revert on overflow and cancel', () => {
       expect(view.classList.contains('is-assigned')).toBe(false);
     });
 });
+
+const getVisibleGestureRowIds = (): string[] =>
+  Array.from(document.querySelectorAll<HTMLTableRowElement>('#gesture_table_body tr'))
+    .filter((row) => !row.classList.contains('is-hidden'))
+    .map((row) => row.dataset.gestureId ?? '');
+
+describe('options_page gesture filter matching', () => {
+  afterEach(cleanupOptionsPage);
+
+  it('filters rows by trusted input event on query field and toggles empty state', async () => {
+    await setupOptionsPage();
+    const queryInput = document.getElementById('gesture_filter_query') as HTMLInputElement;
+    const emptyEl = document.getElementById('gesture_filter_empty') as HTMLElement;
+
+    expect(getVisibleGestureRowIds()).toHaveLength(GESTURE_DEFINITIONS.length);
+    expect(emptyEl.classList.contains('is-hidden')).toBe(true);
+
+    queryInput.value = '↓→';
+    queryInput.dispatchEvent(createTrustedEvent('input', {bubbles: true}));
+    expect(getVisibleGestureRowIds()).toEqual(['gesture_close_tab_without_pinned']);
+    expect(emptyEl.classList.contains('is-hidden')).toBe(true);
+
+    queryInput.value = 'no-such-gesture-xyz';
+    queryInput.dispatchEvent(createTrustedEvent('input', {bubbles: true}));
+    expect(getVisibleGestureRowIds()).toHaveLength(0);
+    expect(emptyEl.classList.contains('is-hidden')).toBe(false);
+
+    queryInput.value = '';
+    queryInput.dispatchEvent(createTrustedEvent('input', {bubbles: true}));
+    expect(getVisibleGestureRowIds()).toHaveLength(GESTURE_DEFINITIONS.length);
+    expect(emptyEl.classList.contains('is-hidden')).toBe(true);
+  });
+
+  it('filters rows by status radios and hides row immediately when cleared', async () => {
+    await setupOptionsPage();
+    const assignedRadio = document.getElementById('gesture_filter_assigned') as HTMLInputElement;
+    const unassignedRadio = document.getElementById(
+      'gesture_filter_unassigned',
+    ) as HTMLInputElement;
+    const allRadio = document.getElementById('gesture_filter_all') as HTMLInputElement;
+
+    assignedRadio.checked = true;
+    assignedRadio.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+    const initialAssigned = getVisibleGestureRowIds();
+    expect(initialAssigned).toContain('gesture_new_tab');
+    expect(initialAssigned).not.toContain('gesture_pin_tab');
+
+    const resetBtn = document.querySelector<HTMLButtonElement>(
+      '.reset_gesture[data-target="gesture_new_tab"]',
+    ) as HTMLButtonElement;
+    resetBtn.dispatchEvent(createTrustedEvent('click', {bubbles: true}));
+    await flushPromises();
+    expect(getVisibleGestureRowIds()).not.toContain('gesture_new_tab');
+
+    unassignedRadio.checked = true;
+    unassignedRadio.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+    expect(getVisibleGestureRowIds()).toContain('gesture_new_tab');
+    expect(getVisibleGestureRowIds()).toContain('gesture_pin_tab');
+
+    allRadio.checked = true;
+    allRadio.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+    expect(getVisibleGestureRowIds()).toHaveLength(GESTURE_DEFINITIONS.length);
+  });
+});
+
+describe('options_page gesture filter labels and security', () => {
+  afterEach(cleanupOptionsPage);
+
+  it('updates filter input placeholder and aria-label when language changes', async () => {
+    await setupOptionsPage();
+    const queryInput = document.getElementById('gesture_filter_query') as HTMLInputElement;
+    expect(queryInput.placeholder).toBe(lang.gestureFilterPlaceholder.Japanese);
+    expect(queryInput.getAttribute('aria-label')).toBe(lang.gestureFilterAriaLabel.Japanese);
+
+    const englishRadio = document.getElementById('languageEnglish') as HTMLInputElement;
+    englishRadio.checked = true;
+    englishRadio.dispatchEvent(createTrustedEvent('change', {bubbles: true}));
+    await flushPromises();
+
+    expect(queryInput.placeholder).toBe(lang.gestureFilterPlaceholder.English);
+    expect(queryInput.getAttribute('aria-label')).toBe(lang.gestureFilterAriaLabel.English);
+  });
+
+  it('ignores untrusted filter input and status change events', async () => {
+    await setupOptionsPage();
+    const queryInput = document.getElementById('gesture_filter_query') as HTMLInputElement;
+    const assignedRadio = document.getElementById('gesture_filter_assigned') as HTMLInputElement;
+
+    queryInput.value = 'no-such-gesture-xyz';
+    queryInput.dispatchEvent(new Event('input', {bubbles: true}));
+    expect(getVisibleGestureRowIds()).toHaveLength(GESTURE_DEFINITIONS.length);
+
+    assignedRadio.checked = true;
+    assignedRadio.dispatchEvent(new Event('change', {bubbles: true}));
+    expect(getVisibleGestureRowIds()).toHaveLength(GESTURE_DEFINITIONS.length);
+  });
+});
